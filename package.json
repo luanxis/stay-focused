@@ -6,12 +6,12 @@
   "scripts": {
     "dev": "concurrently -n web,worker -c cyan,magenta \"npm run dev:web\" \"npm run dev:worker\"",
     "dev:web": "vite",
-    "dev:worker": "wrangler dev --port 8787",
+    "dev:worker": "wrangler dev --env local --port 8787",
     "build": "vite build",
     "preview": "npm run build && wrangler dev --port 8787",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json",
     "types": "wrangler types --env-interface CloudflareBindings",
-    "db:migrate:local": "wrangler d1 migrations apply stay-focused --local",
+    "db:migrate:local": "wrangler d1 migrations apply stay-focused --local --env local",
     "db:migrate:remote": "wrangler d1 migrations apply stay-focused --remote",
     "smoke": "node scripts/smoke.mjs",
     "deploy:dry": "wrangler deploy --dry-run"
