@@ -904,15 +904,20 @@ export default function App() {
               <h1>Stay Focused</h1>
               <p className="muted">{t.hello(me.displayName)}</p>
             </div>
-            <div className="row">
+            <div className="row header-actions">
               <ThemeToggle
-              value={themePref}
-              onChange={changeTheme}
-              labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
-            />
-              <button type="button" className="ghost" onClick={() => void logout()}>
+                value={themePref}
+                onChange={changeTheme}
+                labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+              />
+              <button
+                type="button"
+                className="ghost"
+                aria-label={t.logout}
+                onClick={() => void logout()}
+              >
                 <AppIcon icon={LogOut} />
-                {t.logout}
+                <span className="logout-label">{t.logout}</span>
               </button>
             </div>
           </header>

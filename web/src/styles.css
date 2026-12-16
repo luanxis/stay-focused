@@ -59,8 +59,9 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: clamp(1.25rem, 6vw, 1.6rem);
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .brand p {
@@ -222,6 +223,8 @@ button.small {
   background: transparent;
   padding: 6px 9px;
   border-radius: 999px;
+  min-width: 40px;
+  min-height: 40px;
 }
 
 .theme-toggle button[aria-pressed="true"] {
@@ -438,6 +441,45 @@ button.small {
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
+  }
+}
+
+.header-actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.brand.row-between > div:first-child {
+  min-width: 0;
+}
+
+/* Compact header on narrow screens: one-line title, icon-only logout. */
+@media (max-width: 560px) {
+  .brand h1 {
+    font-size: clamp(1.05rem, 5vw, 1.25rem);
+  }
+
+  .brand.row-between {
+    gap: 8px;
+  }
+
+  .brand.row-between > div:first-child p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-actions .logout-label {
+    display: none;
+  }
+
+  .header-actions button {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 
