@@ -143,7 +143,7 @@ const en: Translations = {
   unsupportedTitle: 'Passkeys are not supported in this browser',
   unsupportedBody:
     'Use an up-to-date browser (Chrome, Edge, Firefox or Safari) over HTTPS or localhost. On mobile, recent Safari works with the deployed origin.',
-  createAccountTitle: 'Create your account (first device)',
+  createAccountTitle: 'Create your account',
   yourNameLabel: 'What should we call you?',
   yourNamePlaceholder: 'Your name',
   createPasskeyButton: 'Create with passkey',
@@ -274,7 +274,7 @@ const ptBR: Translations = {
   unsupportedTitle: 'Passkeys não suportadas neste navegador',
   unsupportedBody:
     'Use um navegador atual (Chrome, Edge, Firefox ou Safari) em HTTPS ou localhost. No celular, o Safari recente funciona com a origem deployada.',
-  createAccountTitle: 'Criar sua conta (primeiro aparelho)',
+  createAccountTitle: 'Criar sua conta',
   yourNameLabel: 'Como quer ser chamado?',
   yourNamePlaceholder: 'Seu nome',
   createPasskeyButton: 'Criar com passkey',

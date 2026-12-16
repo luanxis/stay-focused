@@ -8,7 +8,7 @@ import type { FocusSessionRecord } from './storage';
 
 export interface MeResponse {
   authenticated: boolean;
-  bootstrapOpen?: boolean;
+  registrationOpen?: boolean;
   scope?: 'full' | 'recovery';
   user?: { displayName: string };
 }

@@ -60,7 +60,7 @@ import {
 
 type MeState =
   | { status: 'loading' }
-  | { status: 'anonymous'; bootstrapOpen: boolean }
+  | { status: 'anonymous'; registrationOpen: boolean }
   | { status: 'authenticated'; scope: 'full' | 'recovery'; displayName: string };
 
 type View = 'focus' | 'history' | 'account';
@@ -258,7 +258,7 @@ export default function App() {
         displayName: data.user?.displayName ?? t.fallbackUserName,
       });
     } else {
-      setMe({ status: 'anonymous', bootstrapOpen: data.bootstrapOpen ?? false });
+      setMe({ status: 'anonymous', registrationOpen: data.registrationOpen ?? false });
     }
     return data;
   }, []);
@@ -266,7 +266,7 @@ export default function App() {
   useEffect(() => {
     refreshMe().catch((err) => {
       setAuthError(friendlyError(err, t));
-      setMe({ status: 'anonymous', bootstrapOpen: false });
+      setMe({ status: 'anonymous', registrationOpen: false });
     });
   }, [refreshMe]);
 
@@ -410,7 +410,7 @@ export default function App() {
     } finally {
       setCredentials([]);
       setView('focus');
-      setMe({ status: 'anonymous', bootstrapOpen: false });
+      setMe({ status: 'anonymous', registrationOpen: false });
       void refreshMe().catch(() => undefined);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     }
@@ -742,7 +742,7 @@ export default function App() {
               </details>
             </section>
 
-            {me.bootstrapOpen && (
+            {me.registrationOpen && (
               <section className="card">
                 <h2>{t.createAccountTitle}</h2>
                 <form
