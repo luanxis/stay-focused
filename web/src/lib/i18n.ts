@@ -42,9 +42,16 @@ export interface Translations {
   copyCodes: string;
   copied: string;
   alreadySaved: string;
-  recoveredTitle: string;
-  recoveredBody: string;
+  temporaryAccessTitle: string;
+  temporaryAccessBody: string;
   registerNewPasskey: string;
+  addDeviceTitle: string;
+  addDeviceBody: string;
+  generateDeviceCode: string;
+  deviceCodeExpires: (date: string) => string;
+  closeButton: string;
+  pairingDetailsSummary: string;
+  pairingSubmit: string;
   tabFocus: string;
   tabHistory: string;
   tabAccount: string;
@@ -155,10 +162,18 @@ const en: Translations = {
   copyCodes: 'Copy codes',
   copied: 'Copied!',
   alreadySaved: 'I saved them',
-  recoveredTitle: 'Account recovered',
-  recoveredBody:
-    'You signed in with a backup code. Register a new passkey on this device to return to normal use.',
+  temporaryAccessTitle: 'Temporary access',
+  temporaryAccessBody:
+    'Register a passkey on this device to continue. This works for account recovery and for pairing a new device.',
   registerNewPasskey: 'Register a new passkey',
+  addDeviceTitle: 'Add another device',
+  addDeviceBody:
+    'Generate a one-time code and enter it on the new device to register its passkey on your account. The code expires in 10 minutes.',
+  generateDeviceCode: 'Generate code',
+  deviceCodeExpires: (date) => `Expires at ${date}`,
+  closeButton: 'Close',
+  pairingDetailsSummary: 'Add a new device — enter a pairing code',
+  pairingSubmit: 'Continue',
   tabFocus: 'Focus',
   tabHistory: 'History',
   tabAccount: 'Account',
@@ -286,10 +301,18 @@ const ptBR: Translations = {
   copyCodes: 'Copiar códigos',
   copied: 'Copiado!',
   alreadySaved: 'Já guardei',
-  recoveredTitle: 'Conta recuperada',
-  recoveredBody:
-    'Você entrou com um código de backup. Registre uma nova passkey neste aparelho para voltar a usar o app normalmente.',
+  temporaryAccessTitle: 'Acesso temporário',
+  temporaryAccessBody:
+    'Registre uma passkey neste aparelho para continuar. Isso vale para recuperação da conta ou para parear um aparelho novo.',
   registerNewPasskey: 'Registrar nova passkey',
+  addDeviceTitle: 'Adicionar outro dispositivo',
+  addDeviceBody:
+    'Gere um código único e digite-o no aparelho novo para registrar a passkey dele na sua conta. O código expira em 10 minutos.',
+  generateDeviceCode: 'Gerar código',
+  deviceCodeExpires: (date) => `Expira às ${date}`,
+  closeButton: 'Fechar',
+  pairingDetailsSummary: 'Adicionar um aparelho novo — digitar código de pareamento',
+  pairingSubmit: 'Continuar',
   tabFocus: 'Foco',
   tabHistory: 'Histórico',
   tabAccount: 'Conta',

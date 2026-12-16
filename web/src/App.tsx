@@ -21,6 +21,7 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Square,
   Sun,
   Timer,
@@ -208,6 +209,11 @@ export default function App() {
   const [supportsAutofill, setSupportsAutofill] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
+  const [deviceCodeInput, setDeviceCodeInput] = useState('');
+  const [enrollmentCode, setEnrollmentCode] = useState<{
+    code: string;
+    expiresAt: string;
+  } | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [copiedCodes, setCopiedCodes] = useState(false);
 
@@ -404,11 +410,37 @@ export default function App() {
     }
   }
 
+  async function submitEnrollment(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    setAuthBusy('enroll');
+    setAuthError(null);
+    try {
+      await api.redeemEnrollmentCode(deviceCodeInput);
+      setDeviceCodeInput('');
+      await refreshMe();
+    } catch (err) {
+      setAuthError(friendlyError(err, t));
+    } finally {
+      setAuthBusy(null);
+    }
+  }
+
+  async function generateEnrollmentCode(): Promise<void> {
+    setAccountError(null);
+    try {
+      const result = await api.createEnrollmentCode();
+      setEnrollmentCode(result);
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
   async function logout(): Promise<void> {
     try {
       await api.logout();
     } finally {
       setCredentials([]);
+      setEnrollmentCode(null);
       setView('focus');
       setMe({ status: 'anonymous', registrationOpen: false });
       void refreshMe().catch(() => undefined);
@@ -740,6 +772,24 @@ export default function App() {
                   </button>
                 </form>
               </details>
+              <details className="recovery-box">
+                <summary>
+                  <AppIcon icon={Smartphone} size={16} /> {t.pairingDetailsSummary}
+                </summary>
+                <form onSubmit={submitEnrollment} className="row">
+                  <input
+                    value={deviceCodeInput}
+                    onChange={(e) => setDeviceCodeInput(e.target.value)}
+                    placeholder={t.recoveryCodePlaceholder}
+                    autoComplete="off"
+                    required
+                  />
+                  <button type="submit" disabled={authBusy === 'enroll'}>
+                    <AppIcon icon={KeyRound} />
+                    {t.pairingSubmit}
+                  </button>
+                </form>
+              </details>
             </section>
 
             {me.registrationOpen && (
@@ -811,9 +861,9 @@ export default function App() {
         )}
         <section className="card">
           <h2 className="heading-icon">
-            <AppIcon icon={ShieldCheck} size={20} /> {t.recoveredTitle}
+            <AppIcon icon={ShieldCheck} size={20} /> {t.temporaryAccessTitle}
           </h2>
-          <p>{t.recoveredBody}</p>
+          <p>{t.temporaryAccessBody}</p>
           <button
             type="button"
             className="primary big"
@@ -1107,6 +1157,40 @@ export default function App() {
               {accountError}
             </p>
           )}
+
+          <section className="card">
+            <h2 className="heading-icon">
+              <AppIcon icon={Smartphone} size={20} /> {t.addDeviceTitle}
+            </h2>
+            <p className="muted">{t.addDeviceBody}</p>
+            {enrollmentCode ? (
+              <>
+                <p className="device-code">{enrollmentCode.code}</p>
+                <p className="muted">
+                  {t.deviceCodeExpires(
+                    formatDateTime(enrollmentCode.expiresAt, locale),
+                  )}
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setEnrollmentCode(null)}
+                  >
+                    <AppIcon icon={X} />
+                    {t.closeButton}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div>
+                <button type="button" onClick={() => void generateEnrollmentCode()}>
+                  <AppIcon icon={KeyRound} />
+                  {t.generateDeviceCode}
+                </button>
+              </div>
+            )}
+          </section>
 
           <section className="card">
             <h2>{t.credentialsTitle}</h2>

@@ -105,6 +105,17 @@ export const api = {
 
   logout: () => request<{ ok: boolean }>('/api/auth/logout', postBody({})),
 
+  createEnrollmentCode: () =>
+    request<{ code: string; expiresAt: string }>(
+      '/api/device-enrollments',
+      postBody({}),
+    ),
+  redeemEnrollmentCode: (code: string) =>
+    request<{ ok: boolean; scope: string; purpose: string }>(
+      '/api/device-enrollments/redeem',
+      postBody({ code }),
+    ),
+
   listCredentials: () =>
     request<{ credentials: CredentialItem[] }>('/api/credentials'),
   renameCredential: (id: string, deviceName: string) =>
