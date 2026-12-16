@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c1917" />
+    <script>
+      // Apply saved theme/language before first paint (avoids light/dark flash).
+      try {
+        var pref = localStorage.getItem('sf.theme.v1');
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var localePref = localStorage.getItem('sf.locale.v1');
+        document.documentElement.lang =
+          localePref === 'en' || localePref === 'pt-BR'
+            ? localePref
+            : navigator.language.toLowerCase().startsWith('pt')
+              ? 'pt-BR'
+              : 'en';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.lang = 'en';
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Stay Focused</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

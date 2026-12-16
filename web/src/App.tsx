@@ -1,0 +1,1231 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  browserSupportsWebAuthn,
+  browserSupportsWebAuthnAutofill,
+  startAuthentication,
+  startRegistration,
+} from '@simplewebauthn/browser';
+import {
+  Check,
+  Copy,
+  Fingerprint,
+  History,
+  KeyRound,
+  LogOut,
+  Maximize,
+  Monitor,
+  Moon,
+  Pause,
+  Pencil,
+  Play,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Square,
+  Sun,
+  Timer,
+  Trash2,
+  Volume2,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+import { AppIcon } from './components/AppIcon';
+import { ApiError, api, setApiLocale, type CredentialItem } from './lib/api';
+import {
+  applyLocale,
+  loadLocalePreference,
+  resolveLocale,
+  saveLocalePreference,
+  translations,
+  type LocalePreference,
+  type Translations,
+} from './lib/i18n';
+import {
+  applyTheme,
+  elapsedSeconds,
+  loadActiveTimer,
+  loadSessions,
+  loadSettings,
+  loadThemePreference,
+  saveActiveTimer,
+  saveSessions,
+  saveSettings,
+  saveThemePreference,
+  type ActiveTimer,
+  type FocusSessionRecord,
+  type Settings,
+  type ThemePreference,
+} from './lib/storage';
+
+type MeState =
+  | { status: 'loading' }
+  | { status: 'anonymous'; bootstrapOpen: boolean }
+  | { status: 'authenticated'; scope: 'full' | 'recovery'; displayName: string };
+
+type View = 'focus' | 'history' | 'account';
+
+function friendlyError(err: unknown, t: Translations): string {
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof TypeError && /fetch/i.test(err.message)) {
+    return t.offlineError;
+  }
+  if (err instanceof DOMException) {
+    switch (err.name) {
+      case 'NotAllowedError':
+        return t.cancelledError;
+      case 'InvalidStateError':
+        return t.passkeyExistsError;
+      case 'SecurityError':
+        return t.secureContextError;
+      case 'AbortError':
+        return t.abortedError;
+      default:
+        return err.message;
+    }
+  }
+  return err instanceof Error ? err.message : t.genericError;
+}
+
+function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(sec).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function localDayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDateTime(iso: string, locale: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+
+function sortSessionsDesc(sessions: FocusSessionRecord[]): FocusSessionRecord[] {
+  return [...sessions].sort((a, b) => b.endedAt.localeCompare(a.endedAt));
+}
+
+function mergeRemote(
+  local: FocusSessionRecord[],
+  remote: Array<Omit<FocusSessionRecord, 'pendingSync'>>,
+): FocusSessionRecord[] {
+  const byId = new Map(local.map((s) => [s.id, s]));
+  for (const record of remote) byId.set(record.id, { ...record, pendingSync: false });
+  return sortSessionsDesc([...byId.values()]);
+}
+
+const THEME_OPTIONS: Array<{
+  value: ThemePreference;
+  labelKey: 'themeLight' | 'themeDark' | 'themeSystem';
+  icon: LucideIcon;
+}> = [
+  { value: 'light', labelKey: 'themeLight', icon: Sun },
+  { value: 'dark', labelKey: 'themeDark', icon: Moon },
+  { value: 'system', labelKey: 'themeSystem', icon: Monitor },
+];
+
+function ThemeToggle({
+  value,
+  onChange,
+  labels,
+}: {
+  value: ThemePreference;
+  onChange: (preference: ThemePreference) => void;
+  labels: Record<ThemePreference, string>;
+}) {
+  return (
+    <div className="theme-toggle" role="group" aria-label={labels.system}>
+      {THEME_OPTIONS.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          title={labels[option.value]}
+          aria-label={labels[option.value]}
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          <AppIcon icon={option.icon} size={16} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const LANGUAGE_OPTIONS: Array<{
+  value: LocalePreference;
+  label: string;
+  icon?: LucideIcon;
+}> = [
+  { value: 'pt-BR', label: 'PT' },
+  { value: 'en', label: 'EN' },
+  { value: 'system', label: '', icon: Monitor },
+];
+
+function LanguageToggle({
+  value,
+  onChange,
+  labels,
+}: {
+  value: LocalePreference;
+  onChange: (preference: LocalePreference) => void;
+  labels: Record<LocalePreference, string>;
+}) {
+  return (
+    <div className="theme-toggle" role="group" aria-label={labels.system}>
+      {LANGUAGE_OPTIONS.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          title={labels[option.value]}
+          aria-label={labels[option.value]}
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.icon ? <AppIcon icon={option.icon} size={16} /> : option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function App() {
+  const supportsWebAuthn =
+    typeof window !== 'undefined' && browserSupportsWebAuthn();
+
+  const [me, setMe] = useState<MeState>({ status: 'loading' });
+  const [authBusy, setAuthBusy] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [supportsAutofill, setSupportsAutofill] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [copiedCodes, setCopiedCodes] = useState(false);
+
+  const [view, setView] = useState<View>('focus');
+  const [sessions, setSessions] = useState<FocusSessionRecord[]>(() => loadSessions());
+  const sessionsRef = useRef(sessions);
+  const [active, setActive] = useState<ActiveTimer | null>(() => loadActiveTimer());
+  const [nowEpoch, setNowEpoch] = useState(() => Date.now());
+  const [presetMinutes, setPresetMinutes] = useState(25);
+  const [customMinutes, setCustomMinutes] = useState('');
+  const [intention, setIntention] = useState('');
+  const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const [themePref, setThemePref] = useState<ThemePreference>(() =>
+    loadThemePreference(),
+  );
+  const [localePref, setLocalePref] = useState<LocalePreference>(() =>
+    loadLocalePreference(),
+  );
+  const [, setLocaleTick] = useState(0);
+  const locale = resolveLocale(localePref);
+  const t = translations[locale];
+  setApiLocale(locale);
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [credentials, setCredentials] = useState<CredentialItem[]>([]);
+  const [credentialsLoading, setCredentialsLoading] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+
+  const finishingRef = useRef(false);
+  const conditionalStartedRef = useRef(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const persistSessions = useCallback((next: FocusSessionRecord[]) => {
+    sessionsRef.current = next;
+    setSessions(next);
+    saveSessions(next);
+  }, []);
+
+  const refreshMe = useCallback(async () => {
+    const data = await api.getMe();
+    if (data.authenticated) {
+      setMe({
+        status: 'authenticated',
+        scope: data.scope ?? 'full',
+        displayName: data.user?.displayName ?? t.fallbackUserName,
+      });
+    } else {
+      setMe({ status: 'anonymous', bootstrapOpen: data.bootstrapOpen ?? false });
+    }
+    return data;
+  }, []);
+
+  useEffect(() => {
+    refreshMe().catch((err) => {
+      setAuthError(friendlyError(err, t));
+      setMe({ status: 'anonymous', bootstrapOpen: false });
+    });
+  }, [refreshMe]);
+
+  useEffect(() => {
+    browserSupportsWebAuthnAutofill()
+      .then(setSupportsAutofill)
+      .catch(() => setSupportsAutofill(false));
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    if (me.status !== 'authenticated' || me.scope !== 'full') return;
+    setSyncing(true);
+    try {
+      const pending = sessionsRef.current.filter((s) => s.pendingSync);
+      if (pending.length > 0) await api.pushSessions(pending);
+      const remote = await api.pullSessions();
+      persistSessions(mergeRemote(sessionsRef.current, remote.sessions));
+    } catch {
+      // Offline/no server: records stay pendingSync for the next attempt.
+    } finally {
+      setSyncing(false);
+    }
+  }, [me, persistSessions]);
+
+  const syncNowRef = useRef(syncNow);
+  syncNowRef.current = syncNow;
+
+  useEffect(() => {
+    if (me.status === 'authenticated' && me.scope === 'full') void syncNow();
+  }, [me, syncNow]);
+
+  useEffect(() => {
+    const onOnline = () => void syncNowRef.current();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
+  const updateSettings = (next: Settings) => {
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const changeTheme = (preference: ThemePreference) => {
+    setThemePref(preference);
+    saveThemePreference(preference);
+    applyTheme(preference);
+  };
+
+  useEffect(() => {
+    applyTheme(themePref);
+    if (themePref !== 'system') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => applyTheme('system');
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, [themePref]);
+
+  const changeLocale = (preference: LocalePreference) => {
+    setLocalePref(preference);
+    saveLocalePreference(preference);
+    setApiLocale(applyLocale(preference));
+  };
+
+  useEffect(() => {
+    setApiLocale(applyLocale(localePref));
+    if (localePref !== 'system') return;
+    const onLanguageChange = () => {
+      setApiLocale(applyLocale('system'));
+      setLocaleTick((tick) => tick + 1);
+    };
+    window.addEventListener('languagechange', onLanguageChange);
+    return () => window.removeEventListener('languagechange', onLanguageChange);
+  }, [localePref]);
+
+  // ---------- Authentication ----------
+  async function registerPasskeyFlow(name?: string): Promise<void> {
+    setAuthBusy('register');
+    setAuthError(null);
+    try {
+      const optionsJSON = await api.registerOptions(name);
+      const response = await startRegistration({ optionsJSON });
+      const result = await api.registerVerify(response);
+      if (result.recoveryCodes) {
+        setCopiedCodes(false);
+        setRecoveryCodes(result.recoveryCodes);
+      }
+      await refreshMe();
+    } catch (err) {
+      setAuthError(friendlyError(err, t));
+    } finally {
+      setAuthBusy(null);
+    }
+  }
+
+  async function loginFlow(useAutofill: boolean): Promise<void> {
+    setAuthBusy(useAutofill ? 'conditional' : 'login');
+    setAuthError(null);
+    try {
+      const optionsJSON = await api.loginOptions();
+      const response = useAutofill
+        ? await startAuthentication({
+            optionsJSON,
+            useBrowserAutofill: true,
+            verifyBrowserAutofillInput: true,
+          })
+        : await startAuthentication({ optionsJSON });
+      await api.loginVerify(response);
+      await refreshMe();
+    } catch (err) {
+      setAuthError(friendlyError(err, t));
+      conditionalStartedRef.current = false;
+    } finally {
+      setAuthBusy(null);
+    }
+  }
+
+  function triggerConditionalAutofill(): void {
+    if (!supportsAutofill || conditionalStartedRef.current || authBusy) return;
+    conditionalStartedRef.current = true;
+    void loginFlow(true);
+  }
+
+  async function submitRecovery(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    setAuthBusy('recovery');
+    setAuthError(null);
+    try {
+      await api.recoveryVerify(recoveryCode);
+      setRecoveryCode('');
+      await refreshMe();
+    } catch (err) {
+      setAuthError(friendlyError(err, t));
+    } finally {
+      setAuthBusy(null);
+    }
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await api.logout();
+    } finally {
+      setCredentials([]);
+      setView('focus');
+      setMe({ status: 'anonymous', bootstrapOpen: false });
+      void refreshMe().catch(() => undefined);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    }
+  }
+
+  async function copyRecoveryCodes(): Promise<void> {
+    if (!recoveryCodes) return;
+    try {
+      await navigator.clipboard.writeText(recoveryCodes.join('\n'));
+      setCopiedCodes(true);
+    } catch {
+      setNotice(t.copyFailed);
+    }
+  }
+
+  // ---------- Timer ----------
+  const effectiveMinutes = (() => {
+    const custom = Number.parseInt(customMinutes, 10);
+    return Number.isFinite(custom) && custom > 0 ? custom : presetMinutes;
+  })();
+
+  function playEndSound(): void {
+    try {
+      audioCtxRef.current ??= new AudioContext();
+      const ctx = audioCtxRef.current;
+      void ctx.resume();
+      [0, 0.35].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = i === 0 ? 880 : 1174;
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + offset + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + offset + 0.3);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.32);
+      });
+    } catch {
+      // Audio is optional; without it the timer keeps working.
+    }
+  }
+
+  function startFocus(): void {
+    if (!Number.isFinite(effectiveMinutes) || effectiveMinutes <= 0) return;
+    const timer: ActiveTimer = {
+      durationSeconds: Math.round(effectiveMinutes * 60),
+      intention: intention.trim(),
+      distractions: 0,
+      segmentStartedAtEpoch: Date.now(),
+      elapsedBeforePauseSeconds: 0,
+      status: 'running',
+      createdAtEpoch: Date.now(),
+    };
+    setActive(timer);
+    saveActiveTimer(timer);
+    setNotice(null);
+    if (settings.cleanScreen) {
+      document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  function pauseOrResume(): void {
+    if (!active) return;
+    const now = Date.now();
+    const next: ActiveTimer =
+      active.status === 'running'
+        ? {
+            ...active,
+            status: 'paused',
+            elapsedBeforePauseSeconds: elapsedSeconds(active, now),
+            segmentStartedAtEpoch: now,
+          }
+        : { ...active, status: 'running', segmentStartedAtEpoch: now };
+    setActive(next);
+    saveActiveTimer(next);
+  }
+
+  function addDistraction(): void {
+    if (!active) return;
+    const next = { ...active, distractions: active.distractions + 1 };
+    setActive(next);
+    saveActiveTimer(next);
+    navigator.vibrate?.(20);
+  }
+
+  function finishSession(completed: boolean): void {
+    if (!active || finishingRef.current) return;
+    finishingRef.current = true;
+    try {
+      const elapsed = elapsedSeconds(active, Date.now());
+      if (!completed && elapsed < 10) {
+        if (!window.confirm(t.confirmEndEarly)) return;
+      }
+      const actual = completed
+        ? active.durationSeconds
+        : Math.min(active.durationSeconds, Math.round(elapsed));
+      const record: FocusSessionRecord = {
+        id: crypto.randomUUID(),
+        intention: active.intention,
+        plannedSeconds: active.durationSeconds,
+        actualSeconds: actual,
+        startedAt: new Date(active.createdAtEpoch).toISOString(),
+        endedAt: new Date().toISOString(),
+        completed,
+        distractions: active.distractions,
+        note: '',
+        pendingSync: true,
+      };
+      persistSessions(sortSessionsDesc([record, ...sessionsRef.current]));
+      setActive(null);
+      saveActiveTimer(null);
+      setIntention('');
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+      if (completed) {
+        if (settings.sound) playEndSound();
+        navigator.vibrate?.([120, 60, 120]);
+        setNotice(t.savedNotice);
+      } else {
+        setNotice(t.endedNotice);
+      }
+      void syncNowRef.current();
+    } finally {
+      finishingRef.current = false;
+    }
+  }
+
+  useEffect(() => {
+    if (!active || active.status !== 'running') return;
+    const id = window.setInterval(() => setNowEpoch(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [active]);
+
+  useEffect(() => {
+    if (active?.status === 'running') setNowEpoch(Date.now());
+  }, [active?.status]);
+
+  useEffect(() => {
+    if (active?.status === 'running' && elapsedSeconds(active, nowEpoch) >= active.durationSeconds) {
+      finishSession(true);
+    }
+    // finishSession reads current state via closures/refs; runs only at timer rollover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowEpoch, active]);
+
+  // ---------- Account / credentials ----------
+  useEffect(() => {
+    if (view !== 'account' || me.status !== 'authenticated' || me.scope !== 'full') return;
+    let cancelled = false;
+    setCredentialsLoading(true);
+    setAccountError(null);
+    api
+      .listCredentials()
+      .then((data) => {
+        if (!cancelled) setCredentials(data.credentials);
+      })
+      .catch((err) => {
+        if (!cancelled) setAccountError(friendlyError(err, t));
+      })
+      .finally(() => {
+        if (!cancelled) setCredentialsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, me]);
+
+  async function loadCredentials(): Promise<void> {
+    setAccountError(null);
+    try {
+      const data = await api.listCredentials();
+      setCredentials(data.credentials);
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  async function saveCredentialName(id: string): Promise<void> {
+    setAccountError(null);
+    try {
+      await api.renameCredential(id, editingName);
+      setEditingId(null);
+      await loadCredentials();
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  async function removeCredential(cred: CredentialItem): Promise<void> {
+    if (!window.confirm(t.confirmRemovePasskey(cred.deviceName))) return;
+    setAccountError(null);
+    try {
+      await api.deleteCredential(cred.id);
+      await loadCredentials();
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  async function regenerateCodes(): Promise<void> {
+    if (!window.confirm(t.confirmRegenerateCodes)) return;
+    setAccountError(null);
+    try {
+      const result = await api.regenerateRecoveryCodes();
+      setCopiedCodes(false);
+      setRecoveryCodes(result.recoveryCodes);
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  const recoveryCodesPanel = recoveryCodes && (
+    <section className="card warning" role="alert">
+      <h2 className="heading-icon">
+        <AppIcon icon={ShieldAlert} /> {t.codesTitle}
+      </h2>
+      <p>{t.codesBody}</p>
+      <ol className="codes">
+        {recoveryCodes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ol>
+      <div className="row">
+        <button type="button" onClick={() => void copyRecoveryCodes()}>
+          <AppIcon icon={copiedCodes ? Check : Copy} />
+          {copiedCodes ? t.copied : t.copyCodes}
+        </button>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => setRecoveryCodes(null)}
+        >
+          <AppIcon icon={Check} />
+          {t.alreadySaved}
+        </button>
+      </div>
+    </section>
+  );
+
+  if (me.status === 'loading') {
+    return (
+      <main className="app">
+        <p className="muted">{t.loading}</p>
+      </main>
+    );
+  }
+
+  if (me.status === 'anonymous') {
+    return (
+      <main className="app">
+        <header className="brand row-between">
+          <div>
+            <h1>Stay Focused</h1>
+            <p>{t.brandTagline}</p>
+          </div>
+          <div className="row">
+            <ThemeToggle
+              value={themePref}
+              onChange={changeTheme}
+              labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+            />
+            <LanguageToggle
+              value={localePref}
+              onChange={changeLocale}
+              labels={{
+                'pt-BR': t.languagePortuguese,
+                en: t.languageEnglish,
+                system: t.languageSystem,
+              }}
+            />
+          </div>
+        </header>
+
+        {recoveryCodesPanel}
+        {authError && (
+          <p className="alert error" role="alert">
+            {authError}
+          </p>
+        )}
+
+        {!supportsWebAuthn ? (
+          <section className="card">
+            <h2>{t.unsupportedTitle}</h2>
+            <p>{t.unsupportedBody}</p>
+          </section>
+        ) : (
+          <>
+            <section className="card">
+              <h2>{t.loginTitle}</h2>
+              <label className="field">
+                <span className="sr-only">{t.savedPasskeySr}</span>
+                <input
+                  className="autofill-input"
+                  autoComplete="username webauthn"
+                  placeholder={t.autofillPlaceholder}
+                  readOnly
+                  onFocus={triggerConditionalAutofill}
+                />
+              </label>
+              <button
+                type="button"
+                className="primary big"
+                disabled={authBusy !== null}
+                onClick={() => void loginFlow(false)}
+              >
+                <AppIcon icon={Fingerprint} size={20} />
+                {authBusy === 'login' || authBusy === 'conditional'
+                  ? t.waitingPasskey
+                  : t.loginButton}
+              </button>
+              <details className="recovery-box">
+                <summary>
+                  <AppIcon icon={ShieldAlert} size={16} /> {t.recoveryDetailsSummary}
+                </summary>
+                <form onSubmit={submitRecovery} className="row">
+                  <input
+                    value={recoveryCode}
+                    onChange={(e) => setRecoveryCode(e.target.value)}
+                    placeholder={t.recoveryCodePlaceholder}
+                    autoComplete="off"
+                    required
+                  />
+                  <button type="submit" disabled={authBusy === 'recovery'}>
+                    <AppIcon icon={KeyRound} />
+                    {t.recoverySubmit}
+                  </button>
+                </form>
+              </details>
+            </section>
+
+            {me.bootstrapOpen && (
+              <section className="card">
+                <h2>{t.createAccountTitle}</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void registerPasskeyFlow(displayName.trim() || undefined);
+                  }}
+                >
+                  <label className="field">
+                    <span>{t.yourNameLabel}</span>
+                    <input
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      maxLength={64}
+                      placeholder={t.yourNamePlaceholder}
+                      autoComplete="name"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="primary big"
+                    disabled={authBusy !== null}
+                  >
+                    <AppIcon icon={KeyRound} size={20} />
+                    {authBusy === 'register'
+                      ? t.waitingPasskey
+                      : t.createPasskeyButton}
+                  </button>
+                </form>
+                <p className="muted">{t.createAccountHint}</p>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    );
+  }
+
+  if (me.scope === 'recovery') {
+    return (
+      <main className="app">
+        <header className="brand row-between">
+          <h1>Stay Focused</h1>
+          <div className="row">
+            <ThemeToggle
+              value={themePref}
+              onChange={changeTheme}
+              labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+            />
+            <LanguageToggle
+              value={localePref}
+              onChange={changeLocale}
+              labels={{
+                'pt-BR': t.languagePortuguese,
+                en: t.languageEnglish,
+                system: t.languageSystem,
+              }}
+            />
+          </div>
+        </header>
+        {recoveryCodesPanel}
+        {authError && (
+          <p className="alert error" role="alert">
+            {authError}
+          </p>
+        )}
+        <section className="card">
+          <h2 className="heading-icon">
+            <AppIcon icon={ShieldCheck} size={20} /> {t.recoveredTitle}
+          </h2>
+          <p>{t.recoveredBody}</p>
+          <button
+            type="button"
+            className="primary big"
+            disabled={authBusy !== null}
+            onClick={() => void registerPasskeyFlow()}
+          >
+            <AppIcon icon={Fingerprint} size={20} />
+            {authBusy === 'register' ? t.waitingPasskey : t.registerNewPasskey}
+          </button>
+          <button type="button" className="ghost" onClick={() => void logout()}>
+            <AppIcon icon={LogOut} />
+            {t.logout}
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  const todayKey = localDayKey(new Date());
+  const todaySessions = sessions.filter(
+    (s) => localDayKey(new Date(s.endedAt)) === todayKey,
+  );
+  const todaySeconds = todaySessions.reduce((sum, s) => sum + s.actualSeconds, 0);
+  const pendingCount = sessions.filter((s) => s.pendingSync).length;
+  const cleanActive = Boolean(active && settings.cleanScreen);
+  const elapsed = active ? elapsedSeconds(active, nowEpoch) : 0;
+  const remaining = active ? Math.max(0, active.durationSeconds - elapsed) : 0;
+  const progress = active
+    ? Math.min(100, (elapsed / active.durationSeconds) * 100)
+    : 0;
+
+  return (
+    <main className={`app ${cleanActive ? 'clean' : ''}`}>
+      {!cleanActive && (
+        <>
+          <header className="brand row-between">
+            <div>
+              <h1>Stay Focused</h1>
+              <p className="muted">{t.hello(me.displayName)}</p>
+            </div>
+            <div className="row">
+              <ThemeToggle
+              value={themePref}
+              onChange={changeTheme}
+              labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+            />
+              <button type="button" className="ghost" onClick={() => void logout()}>
+                <AppIcon icon={LogOut} />
+                {t.logout}
+              </button>
+            </div>
+          </header>
+
+          <nav className="tabs" aria-label={t.tabsLabel}>
+            {(
+              [
+                ['focus', t.tabFocus, Timer],
+                ['history', t.tabHistory, History],
+                ['account', t.tabAccount, KeyRound],
+              ] as Array<[View, string, LucideIcon]>
+            ).map(([key, label, icon]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                className={view === key ? 'tab active' : 'tab'}
+                onClick={() => setView(key)}
+              >
+                <AppIcon icon={icon} />
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {recoveryCodesPanel}
+          {notice && <p className="alert ok">{notice}</p>}
+          {authError && (
+            <p className="alert error" role="alert">
+              {authError}
+            </p>
+          )}
+        </>
+      )}
+
+      {view === 'focus' && (
+        <section className="card focus-card">
+          {active ? (
+            <>
+              <p className="intention">{active.intention || t.intentionFallback}</p>
+              <p className="timer" aria-live="off">
+                {formatClock(remaining)}
+              </p>
+              <div className="progress-track" aria-hidden="true">
+                <div className="progress-fill" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="muted meta">
+                {t.elapsedOf(
+                  t.formatDuration(elapsed),
+                  t.formatDuration(active.durationSeconds),
+                )}
+                {active.status === 'paused' ? ` · ${t.pausedWord}` : ''} ·{' '}
+                {t.distractions(active.distractions)}
+              </p>
+              <div className="row">
+                <button type="button" className="primary" onClick={pauseOrResume}>
+                  <AppIcon icon={active.status === 'running' ? Pause : Play} />
+                  {active.status === 'running' ? t.pause : t.resume}
+                </button>
+                <button type="button" onClick={addDistraction}>
+                  <AppIcon icon={Zap} />
+                  {t.distractionButton}
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => finishSession(false)}
+                >
+                  <AppIcon icon={Square} />
+                  {t.endButton}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="sr-only">{t.newSessionSr}</h2>
+              <div className="presets" role="group" aria-label={t.durationLabel}>
+                {[25, 50, 90].map((min) => (
+                  <button
+                    key={min}
+                    type="button"
+                    aria-pressed={presetMinutes === min && !customMinutes}
+                    className={presetMinutes === min && !customMinutes ? 'preset active' : 'preset'}
+                    onClick={() => {
+                      setPresetMinutes(min);
+                      setCustomMinutes('');
+                    }}
+                  >
+                    {min} min
+                  </button>
+                ))}
+                <label className="custom-min">
+                  <span className="sr-only">{t.customDurationSr}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={24 * 60}
+                    inputMode="numeric"
+                    placeholder="Outro"
+                    value={customMinutes}
+                    onChange={(e) => setCustomMinutes(e.target.value)}
+                  />
+                  min
+                </label>
+              </div>
+
+              <label className="field">
+                <span>{t.intentionLabel}</span>
+                <input
+                  value={intention}
+                  onChange={(e) => setIntention(e.target.value)}
+                  maxLength={500}
+                  placeholder={t.intentionPlaceholder}
+                  autoComplete="off"
+                />
+              </label>
+
+              <div className="settings-row">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.sound}
+                    onChange={(e) =>
+                      updateSettings({ ...settings, sound: e.target.checked })
+                    }
+                  />{' '}
+                  <AppIcon icon={Volume2} size={16} />
+                  {t.soundLabel}
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.cleanScreen}
+                    onChange={(e) =>
+                      updateSettings({ ...settings, cleanScreen: e.target.checked })
+                    }
+                  />{' '}
+                  <AppIcon icon={Maximize} size={16} />
+                  {t.cleanScreenLabel}
+                </label>
+              </div>
+
+              <button
+                type="button"
+                className="primary big"
+                disabled={!effectiveMinutes || effectiveMinutes <= 0}
+                onClick={startFocus}
+              >
+                <AppIcon icon={Play} size={20} />
+                {t.startFocus(effectiveMinutes)}
+              </button>
+            </>
+          )}
+        </section>
+      )}
+
+      {!cleanActive && view === 'focus' && (
+        <section className="card summary-card">
+          <h2>{t.todayTitle}</h2>
+          <p className="big-number">{t.formatDuration(todaySeconds)}</p>
+          <p className="muted">
+            {t.todaySummary(
+              todaySessions.length,
+              todaySessions.filter((s) => s.completed).length,
+            )}
+          </p>
+          <p className="muted sync-line">
+            <AppIcon icon={RefreshCw} size={16} className={syncing ? 'spin' : undefined} />
+            {syncing
+              ? t.syncing
+              : pendingCount > 0
+                ? t.syncPending(pendingCount)
+                : t.syncAllSynced}
+            {pendingCount > 0 && (
+              <button
+                type="button"
+                className="ghost small"
+                disabled={syncing}
+                onClick={() => void syncNow()}
+              >
+                <AppIcon icon={RefreshCw} size={16} />
+                {t.syncRetry}
+              </button>
+            )}
+          </p>
+        </section>
+      )}
+
+      {!cleanActive && view === 'history' && (
+        <section className="card">
+          <h2>{t.historyTitle}</h2>
+          <p className="muted">
+            {t.historyToday(t.formatDuration(todaySeconds), todaySessions.length)}
+          </p>
+          {sessions.length === 0 ? (
+            <p className="muted">{t.historyEmpty}</p>
+          ) : (
+            <ul className="history-list">
+              {sessions.slice(0, 50).map((s) => (
+                <li key={s.id}>
+                  <div>
+                    <strong>{s.intention || t.intentionFallback}</strong>
+                    <span className="muted">
+                      {formatDateTime(s.endedAt, locale)} ·{' '}
+                      {t.elapsedOf(
+                        t.formatDuration(s.actualSeconds),
+                        t.formatDuration(s.plannedSeconds),
+                      )}{' '}
+                      · {s.completed ? t.completedWord : t.partialWord}
+                      {s.distractions > 0 ? ` · ${t.distractions(s.distractions)}` : ''}
+                    </span>
+                  </div>
+                  <span className={s.pendingSync ? 'badge pending' : 'badge'}>
+                    {s.pendingSync ? t.pendingBadge : t.syncedBadge}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {!cleanActive && view === 'account' && (
+        <>
+          <section className="card">
+            <h2>{t.accountTitle}</h2>
+            <p className="muted">{t.accountIntro(me.displayName)}</p>
+            <button
+              type="button"
+              className="primary"
+              disabled={authBusy !== null}
+              onClick={() => void registerPasskeyFlow()}
+            >
+              <AppIcon icon={Fingerprint} />
+              {authBusy === 'register' ? t.waitingPasskey : t.addPasskeyButton}
+            </button>
+            <p className="muted">{t.addPasskeyHint}</p>
+          </section>
+
+          {accountError && (
+            <p className="alert error" role="alert">
+              {accountError}
+            </p>
+          )}
+
+          <section className="card">
+            <h2>{t.credentialsTitle}</h2>
+            {credentialsLoading ? (
+              <p className="muted">{t.loading}</p>
+            ) : credentials.length === 0 ? (
+              <p className="muted">{t.noCredentials}</p>
+            ) : (
+              <ul className="history-list">
+                {credentials.map((cred) => (
+                  <li key={cred.id}>
+                    <div>
+                      {editingId === cred.id ? (
+                        <input
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          maxLength={64}
+                          aria-label={t.deviceNameLabel}
+                        />
+                      ) : (
+                        <strong className="cred-name">
+                          <AppIcon icon={KeyRound} size={16} />
+                          {cred.deviceName}
+                        </strong>
+                      )}
+                      <span className="muted">
+                        {cred.deviceType === 'multi_device'
+                          ? t.credentialMulti
+                          : cred.deviceType === 'single_device'
+                            ? t.credentialSingle
+                            : t.credentialGeneric}
+                        {cred.backedUp ? ` · ${t.backupActiveSuffix}` : ''}
+                        <br />
+                        {t.createdAt(formatDateTime(cred.createdAt, locale))}
+                        {cred.lastUsedAt
+                          ? ` · ${t.lastUsed(formatDateTime(cred.lastUsedAt, locale))}`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="row">
+                      {editingId === cred.id ? (
+                        <>
+                          <button type="button" onClick={() => void saveCredentialName(cred.id)}>
+                            <AppIcon icon={Check} />
+                            {t.saveButton}
+                          </button>
+                          <button type="button" className="ghost" onClick={() => setEditingId(null)}>
+                            <AppIcon icon={X} />
+                            {t.cancelButton}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="ghost small"
+                            onClick={() => {
+                              setEditingId(cred.id);
+                              setEditingName(cred.deviceName);
+                            }}
+                          >
+                            <AppIcon icon={Pencil} size={16} />
+                            {t.renameButton}
+                          </button>
+                          <button
+                            type="button"
+                            className="danger small"
+                            onClick={() => void removeCredential(cred)}
+                          >
+                            <AppIcon icon={Trash2} size={16} />
+                            {t.removeButton}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card">
+            <h2>{t.appearanceTitle}</h2>
+            <p className="muted">{t.appearanceBody}</p>
+            <div>
+              <ThemeToggle
+                value={themePref}
+                onChange={changeTheme}
+                labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+              />
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>{t.languageTitle}</h2>
+            <p className="muted">{t.languageBody}</p>
+            <div>
+              <LanguageToggle
+                value={localePref}
+                onChange={changeLocale}
+                labels={{
+                  'pt-BR': t.languagePortuguese,
+                  en: t.languageEnglish,
+                  system: t.languageSystem,
+                }}
+              />
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>{t.backupCodesTitle}</h2>
+            <p className="muted">{t.backupCodesBody}</p>
+            <button type="button" onClick={() => void regenerateCodes()}>
+              <AppIcon icon={RefreshCw} />
+              {t.regenerateCodesButton}
+            </button>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

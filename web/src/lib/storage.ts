@@ -1,0 +1,131 @@
+export interface FocusSessionRecord {
+  id: string;
+  intention: string;
+  plannedSeconds: number;
+  actualSeconds: number;
+  startedAt: string;
+  endedAt: string;
+  completed: boolean;
+  distractions: number;
+  note: string;
+  /** true while not yet confirmed by the server. */
+  pendingSync: boolean;
+}
+
+export interface ActiveTimer {
+  durationSeconds: number;
+  intention: string;
+  distractions: number;
+  /** Epoch ms when the current segment (running) or pause began. */
+  segmentStartedAtEpoch: number;
+  /** Segundos acumulados antes do segmento atual. */
+  elapsedBeforePauseSeconds: number;
+  status: 'running' | 'paused';
+  /** Epoch ms when the session started (includes pauses). */
+  createdAtEpoch: number;
+}
+
+export interface Settings {
+  sound: boolean;
+  cleanScreen: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = { sound: true, cleanScreen: false };
+
+const SESSIONS_KEY = 'sf.sessions.v1';
+const ACTIVE_KEY = 'sf.activeTimer.v1';
+const SETTINGS_KEY = 'sf.settings.v1';
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function loadSessions(): FocusSessionRecord[] {
+  const parsed = readJson<unknown>(SESSIONS_KEY, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (s): s is FocusSessionRecord =>
+      typeof s === 'object' && s !== null && typeof s.id === 'string',
+  );
+}
+
+export function saveSessions(sessions: FocusSessionRecord[]): void {
+  try {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  } catch {
+    // Quota full or private mode: the session lives on in this tab's memory.
+  }
+}
+
+export function loadActiveTimer(): ActiveTimer | null {
+  const parsed = readJson<unknown>(ACTIVE_KEY, null);
+  if (
+    typeof parsed === 'object' &&
+    parsed !== null &&
+    typeof (parsed as ActiveTimer).durationSeconds === 'number'
+  ) {
+    return parsed as ActiveTimer;
+  }
+  return null;
+}
+
+export function saveActiveTimer(timer: ActiveTimer | null): void {
+  if (timer) localStorage.setItem(ACTIVE_KEY, JSON.stringify(timer));
+  else localStorage.removeItem(ACTIVE_KEY);
+}
+
+export function loadSettings(): Settings {
+  return { ...DEFAULT_SETTINGS, ...readJson<Partial<Settings>>(SETTINGS_KEY, {}) };
+}
+
+export function saveSettings(settings: Settings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+
+const THEME_KEY = 'sf.theme.v1';
+
+export function loadThemePreference(): ThemePreference {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    return raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function saveThemePreference(preference: ThemePreference): void {
+  try {
+    localStorage.setItem(THEME_KEY, preference);
+  } catch {
+    // No persistence available: applies to this tab only.
+  }
+}
+
+export function resolveTheme(preference: ThemePreference): ResolvedTheme {
+  if (preference === 'light' || preference === 'dark') return preference;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function applyTheme(preference: ThemePreference): void {
+  document.documentElement.dataset.theme = resolveTheme(preference);
+}
+
+export function elapsedSeconds(timer: ActiveTimer, nowEpoch: number): number {
+  const segment =
+    timer.status === 'running'
+      ? Math.max(0, (nowEpoch - timer.segmentStartedAtEpoch) / 1000)
+      : 0;
+  return Math.min(
+    timer.durationSeconds,
+    timer.elapsedBeforePauseSeconds + segment,
+  );
+}

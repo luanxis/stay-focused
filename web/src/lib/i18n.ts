@@ -1,0 +1,407 @@
+export type Locale = 'pt-BR' | 'en';
+export type LocalePreference = 'system' | Locale;
+
+export interface Translations {
+  brandTagline: string;
+  loading: string;
+  logout: string;
+  hello: (name: string) => string;
+  fallbackUserName: string;
+  tabsLabel: string;
+  newSessionSr: string;
+  durationLabel: string;
+  cancelledError: string;
+  passkeyExistsError: string;
+  secureContextError: string;
+  abortedError: string;
+  offlineError: string;
+  genericError: string;
+  savedNotice: string;
+  endedNotice: string;
+  confirmEndEarly: string;
+  confirmRemovePasskey: (name: string) => string;
+  confirmRegenerateCodes: string;
+  copyFailed: string;
+  loginTitle: string;
+  savedPasskeySr: string;
+  autofillPlaceholder: string;
+  loginButton: string;
+  waitingPasskey: string;
+  recoveryDetailsSummary: string;
+  recoveryCodePlaceholder: string;
+  recoverySubmit: string;
+  unsupportedTitle: string;
+  unsupportedBody: string;
+  createAccountTitle: string;
+  yourNameLabel: string;
+  yourNamePlaceholder: string;
+  createPasskeyButton: string;
+  createAccountHint: string;
+  codesTitle: string;
+  codesBody: string;
+  copyCodes: string;
+  copied: string;
+  alreadySaved: string;
+  recoveredTitle: string;
+  recoveredBody: string;
+  registerNewPasskey: string;
+  tabFocus: string;
+  tabHistory: string;
+  tabAccount: string;
+  themeLight: string;
+  themeDark: string;
+  themeSystem: string;
+  languageTitle: string;
+  languageBody: string;
+  languageSystem: string;
+  languagePortuguese: string;
+  languageEnglish: string;
+  pause: string;
+  resume: string;
+  pausedWord: string;
+  distractionButton: string;
+  endButton: string;
+  intentionFallback: string;
+  elapsedOf: (elapsed: string, total: string) => string;
+  distractions: (count: number) => string;
+  intentionLabel: string;
+  intentionPlaceholder: string;
+  soundLabel: string;
+  cleanScreenLabel: string;
+  startFocus: (minutes: number) => string;
+  customDurationSr: string;
+  formatDuration: (totalSeconds: number) => string;
+  todayTitle: string;
+  todaySummary: (total: number, completed: number) => string;
+  syncing: string;
+  syncPending: (count: number) => string;
+  syncAllSynced: string;
+  syncRetry: string;
+  historyTitle: string;
+  historyToday: (duration: string, count: number) => string;
+  historyEmpty: string;
+  completedWord: string;
+  partialWord: string;
+  syncedBadge: string;
+  pendingBadge: string;
+  accountTitle: string;
+  accountIntro: (name: string) => string;
+  addPasskeyButton: string;
+  addPasskeyHint: string;
+  credentialsTitle: string;
+  noCredentials: string;
+  deviceNameLabel: string;
+  credentialMulti: string;
+  credentialSingle: string;
+  credentialGeneric: string;
+  backupActiveSuffix: string;
+  createdAt: (date: string) => string;
+  lastUsed: (date: string) => string;
+  renameButton: string;
+  removeButton: string;
+  saveButton: string;
+  cancelButton: string;
+  backupCodesTitle: string;
+  backupCodesBody: string;
+  regenerateCodesButton: string;
+  appearanceTitle: string;
+  appearanceBody: string;
+}
+
+const en: Translations = {
+  brandTagline: 'Focus on one session at a time. No password, no email.',
+  loading: 'Loading…',
+  logout: 'Log out',
+  hello: (name) => `Hello, ${name}`,
+  fallbackUserName: 'You',
+  tabsLabel: 'Sections',
+  newSessionSr: 'New focus session',
+  durationLabel: 'Duration',
+  cancelledError: 'Operation cancelled or expired. Please try again.',
+  passkeyExistsError:
+    'This passkey already exists on this device. Use Sign in to continue.',
+  secureContextError:
+    'Passkeys require a secure context (HTTPS or localhost) in this browser.',
+  abortedError: 'Operation cancelled.',
+  offlineError: 'No connection to the server. Try again when you are back online.',
+  genericError: 'Something went wrong. Please try again.',
+  savedNotice: 'Session completed. Well done.',
+  endedNotice: 'Session ended and recorded.',
+  confirmEndEarly: 'End the session now? It just started.',
+  confirmRemovePasskey: (name) => `Remove the passkey "${name}"?`,
+  confirmRegenerateCodes:
+    'Generate new codes? Current unused codes will be invalidated.',
+  copyFailed: 'Could not copy automatically. Select the codes manually.',
+  loginTitle: 'Sign in with a passkey',
+  savedPasskeySr: 'Saved passkey',
+  autofillPlaceholder: 'Tap to use your saved passkey',
+  loginButton: 'Sign in with passkey',
+  waitingPasskey: 'Waiting for your passkey…',
+  recoveryDetailsSummary: 'Lost my devices — use a backup code',
+  recoveryCodePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+  recoverySubmit: 'Recover',
+  unsupportedTitle: 'Passkeys are not supported in this browser',
+  unsupportedBody:
+    'Use an up-to-date browser (Chrome, Edge, Firefox or Safari) over HTTPS or localhost. On mobile, recent Safari works with the deployed origin.',
+  createAccountTitle: 'Create your account (first device)',
+  yourNameLabel: 'What should we call you?',
+  yourNamePlaceholder: 'Your name',
+  createPasskeyButton: 'Create with passkey',
+  createAccountHint:
+    'After registering, additional devices are added while logged in, in account settings.',
+  codesTitle: 'Keep your backup codes safe',
+  codesBody:
+    'Without email, these codes are the only way to recover your account if you lose every device. Take a photo or store them somewhere safe — they are only shown now.',
+  copyCodes: 'Copy codes',
+  copied: 'Copied!',
+  alreadySaved: 'I saved them',
+  recoveredTitle: 'Account recovered',
+  recoveredBody:
+    'You signed in with a backup code. Register a new passkey on this device to return to normal use.',
+  registerNewPasskey: 'Register a new passkey',
+  tabFocus: 'Focus',
+  tabHistory: 'History',
+  tabAccount: 'Account',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  themeSystem: 'System',
+  languageTitle: 'Language',
+  languageBody:
+    'App language on this device, or follow the system language. The choice is saved on this device and does not sync.',
+  languageSystem: 'System',
+  languagePortuguese: 'Portuguese (Brazil)',
+  languageEnglish: 'English',
+  pause: 'Pause',
+  resume: 'Resume',
+  pausedWord: 'paused',
+  distractionButton: 'Distraction +1',
+  endButton: 'End',
+  intentionFallback: 'Focus session',
+  elapsedOf: (elapsed, total) => `${elapsed} of ${total}`,
+  distractions: (count) =>
+    count === 1 ? '1 distraction' : `${count} distractions`,
+  intentionLabel: 'What will you get done? (optional)',
+  intentionPlaceholder: 'E.g.: finish section 3 of the report',
+  soundLabel: 'Sound when done',
+  cleanScreenLabel: 'Clean screen (fullscreen)',
+  startFocus: (minutes) => `Start focus · ${minutes} min`,
+  customDurationSr: 'Custom duration in minutes',
+  formatDuration: (totalSeconds) => {
+    const min = Math.round(totalSeconds / 60);
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const rest = min % 60;
+    return rest === 0 ? `${h}h` : `${h}h ${rest}min`;
+  },
+  todayTitle: 'Today',
+  todaySummary: (total, completed) =>
+    `${total} ${total === 1 ? 'session' : 'sessions'} · ${completed} completed`,
+  syncing: 'Syncing…',
+  syncPending: (count) =>
+    count === 1
+      ? '1 session waiting to sync'
+      : `${count} sessions waiting to sync`,
+  syncAllSynced: 'Everything is synced across your devices',
+  syncRetry: 'Try syncing',
+  historyTitle: 'History',
+  historyToday: (duration, count) =>
+    `Today: ${duration} across ${count} ${count === 1 ? 'session' : 'sessions'}`,
+  historyEmpty: 'No sessions yet. Your first session will appear here.',
+  completedWord: 'completed',
+  partialWord: 'partial',
+  syncedBadge: 'Synced',
+  pendingBadge: 'Waiting to sync',
+  accountTitle: 'Your account',
+  accountIntro: (name) =>
+    `${name} · no password and no email — your passkeys are your identity.`,
+  addPasskeyButton: 'Add a passkey on this device',
+  addPasskeyHint:
+    'Use this on the other device (computer or phone) to unlock the same history there.',
+  credentialsTitle: 'Registered passkeys',
+  noCredentials: 'No passkeys listed.',
+  deviceNameLabel: 'Device name',
+  credentialMulti: 'Synced (cloud)',
+  credentialSingle: 'This device',
+  credentialGeneric: 'Passkey',
+  backupActiveSuffix: 'backup on',
+  createdAt: (date) => `Created on ${date}`,
+  lastUsed: (date) => `last used ${date}`,
+  renameButton: 'Rename',
+  removeButton: 'Remove',
+  saveButton: 'Save',
+  cancelButton: 'Cancel',
+  backupCodesTitle: 'Backup codes',
+  backupCodesBody:
+    'Recovery alternative if you lose every device. Generating new codes invalidates the current unused ones.',
+  regenerateCodesButton: 'Generate new codes',
+  appearanceTitle: 'Appearance',
+  appearanceBody:
+    'Light, dark or follow this device’s system. The choice is saved on this device and does not sync.',
+};
+
+const ptBR: Translations = {
+  brandTagline: 'Concentre-se em uma sessão de cada vez. Sem senha, sem email.',
+  loading: 'Carregando…',
+  logout: 'Sair',
+  hello: (name) => `Olá, ${name}`,
+  fallbackUserName: 'Você',
+  tabsLabel: 'Seções',
+  newSessionSr: 'Nova sessão de foco',
+  durationLabel: 'Duração',
+  cancelledError: 'Operação cancelada ou expirada. Tente novamente.',
+  passkeyExistsError:
+    'Esta passkey já existe neste aparelho. Use Entrar para continuar.',
+  secureContextError:
+    'Passkeys exigem contexto seguro (HTTPS ou localhost) neste navegador.',
+  abortedError: 'Operação cancelada.',
+  offlineError: 'Sem conexão com o servidor. Tente de novo quando voltar a rede.',
+  genericError: 'Algo deu errado. Tente novamente.',
+  savedNotice: 'Sessão concluída. Bom trabalho.',
+  endedNotice: 'Sessão encerrada e registrada.',
+  confirmEndEarly: 'Encerrar a sessão agora? Ela mal começou.',
+  confirmRemovePasskey: (name) => `Remover a passkey "${name}"?`,
+  confirmRegenerateCodes:
+    'Gerar novos códigos? Os códigos atuais não usados serão invalidados.',
+  copyFailed: 'Não consegui copiar automaticamente. Selecione os códigos manualmente.',
+  loginTitle: 'Entrar com passkey',
+  savedPasskeySr: 'Passkey salva',
+  autofillPlaceholder: 'Toque para usar sua passkey salva',
+  loginButton: 'Entrar com passkey',
+  waitingPasskey: 'Aguardando sua passkey…',
+  recoveryDetailsSummary: 'Perdi meus dispositivos — usar código de backup',
+  recoveryCodePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+  recoverySubmit: 'Recuperar',
+  unsupportedTitle: 'Passkeys não suportadas neste navegador',
+  unsupportedBody:
+    'Use um navegador atual (Chrome, Edge, Firefox ou Safari) em HTTPS ou localhost. No celular, o Safari recente funciona com a origem deployada.',
+  createAccountTitle: 'Criar sua conta (primeiro aparelho)',
+  yourNameLabel: 'Como quer ser chamado?',
+  yourNamePlaceholder: 'Seu nome',
+  createPasskeyButton: 'Criar com passkey',
+  createAccountHint:
+    'Depois do cadastro, os próximos aparelhos são adicionados logado, nas configurações da conta.',
+  codesTitle: 'Guarde seus códigos de backup',
+  codesBody:
+    'Sem email, estes códigos são sua única forma de recuperar a conta se perder todos os dispositivos. Tire uma foto ou guarde em local seguro — eles só aparecem agora.',
+  copyCodes: 'Copiar códigos',
+  copied: 'Copiado!',
+  alreadySaved: 'Já guardei',
+  recoveredTitle: 'Conta recuperada',
+  recoveredBody:
+    'Você entrou com um código de backup. Registre uma nova passkey neste aparelho para voltar a usar o app normalmente.',
+  registerNewPasskey: 'Registrar nova passkey',
+  tabFocus: 'Foco',
+  tabHistory: 'Histórico',
+  tabAccount: 'Conta',
+  themeLight: 'Claro',
+  themeDark: 'Escuro',
+  themeSystem: 'Sistema',
+  languageTitle: 'Idioma',
+  languageBody:
+    'Idioma do app neste aparelho, ou seguir o idioma do sistema. A escolha fica salva neste aparelho e não sincroniza.',
+  languageSystem: 'Sistema',
+  languagePortuguese: 'Português (Brasil)',
+  languageEnglish: 'Inglês',
+  pause: 'Pausar',
+  resume: 'Continuar',
+  pausedWord: 'pausada',
+  distractionButton: 'Distração +1',
+  endButton: 'Encerrar',
+  intentionFallback: 'Sessão de foco',
+  elapsedOf: (elapsed, total) => `${elapsed} de ${total}`,
+  distractions: (count) =>
+    count === 1 ? '1 distração' : `${count} distrações`,
+  intentionLabel: 'O que você vai concluir? (opcional)',
+  intentionPlaceholder: 'Ex.: terminar a seção 3 do relatório',
+  soundLabel: 'Som ao concluir',
+  cleanScreenLabel: 'Tela limpa (tela cheia)',
+  startFocus: (minutes) => `Começar foco · ${minutes} min`,
+  customDurationSr: 'Duração personalizada em minutos',
+  formatDuration: (totalSeconds) => {
+    const min = Math.round(totalSeconds / 60);
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const rest = min % 60;
+    return rest === 0 ? `${h}h` : `${h}h ${rest}min`;
+  },
+  todayTitle: 'Hoje',
+  todaySummary: (total, completed) =>
+    `${total} ${total === 1 ? 'sessão' : 'sessões'} · ${completed} concluídas`,
+  syncing: 'Sincronizando…',
+  syncPending: (count) =>
+    count === 1
+      ? '1 sessão aguardando sincronização'
+      : `${count} sessões aguardando sincronização`,
+  syncAllSynced: 'Tudo sincronizado entre seus aparelhos',
+  syncRetry: 'Tentar sincronizar',
+  historyTitle: 'Histórico',
+  historyToday: (duration, count) =>
+    `Hoje: ${duration} em ${count} ${count === 1 ? 'sessão' : 'sessões'}`,
+  historyEmpty: 'Nenhuma sessão ainda. Sua primeira sessão aparece aqui.',
+  completedWord: 'concluída',
+  partialWord: 'parcial',
+  syncedBadge: 'Sincronizada',
+  pendingBadge: 'Aguardando sync',
+  accountTitle: 'Sua conta',
+  accountIntro: (name) =>
+    `${name} · sem senha e sem email — sua identidade são suas passkeys.`,
+  addPasskeyButton: 'Adicionar passkey deste aparelho',
+  addPasskeyHint:
+    'Use isto no outro aparelho (PC ou celular) para liberar o mesmo histórico nele.',
+  credentialsTitle: 'Passkeys registradas',
+  noCredentials: 'Nenhuma passkey listada.',
+  deviceNameLabel: 'Nome do dispositivo',
+  credentialMulti: 'Sincronizada (nuvem)',
+  credentialSingle: 'Deste aparelho',
+  credentialGeneric: 'Passkey',
+  backupActiveSuffix: 'backup ativo',
+  createdAt: (date) => `Criada em ${date}`,
+  lastUsed: (date) => `último uso ${date}`,
+  renameButton: 'Renomear',
+  removeButton: 'Remover',
+  saveButton: 'Salvar',
+  cancelButton: 'Cancelar',
+  backupCodesTitle: 'Códigos de backup',
+  backupCodesBody:
+    'Alternativa de recuperação se você perder todos os aparelhos. Gerar novos invalida os códigos atuais não usados.',
+  regenerateCodesButton: 'Gerar novos códigos',
+  appearanceTitle: 'Aparência',
+  appearanceBody:
+    'Tema claro, escuro ou seguir o sistema deste aparelho. A escolha fica salva neste aparelho e não sincroniza.',
+};
+
+export const translations: Record<Locale, Translations> = {
+  'pt-BR': ptBR,
+  en,
+};
+
+const LOCALE_KEY = 'sf.locale.v1';
+
+export function loadLocalePreference(): LocalePreference {
+  try {
+    const raw = localStorage.getItem(LOCALE_KEY);
+    return raw === 'pt-BR' || raw === 'en' || raw === 'system' ? raw : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+export function saveLocalePreference(preference: LocalePreference): void {
+  try {
+    localStorage.setItem(LOCALE_KEY, preference);
+  } catch {
+    // No persistence available: applies to this tab only.
+  }
+}
+
+export function resolveLocale(preference: LocalePreference): Locale {
+  if (preference === 'pt-BR' || preference === 'en') return preference;
+  const language = navigator.language.toLowerCase();
+  return language.startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+export function applyLocale(preference: LocalePreference): Locale {
+  const locale = resolveLocale(preference);
+  document.documentElement.lang = locale;
+  return locale;
+}
