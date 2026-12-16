@@ -29,9 +29,9 @@
     }
   ],
   "vars": {
-    "RP_ID": "localhost",
+    "RP_ID": "stay-focused.luanxis.workers.dev",
     "RP_NAME": "Stay Focused",
-    "EXPECTED_ORIGINS": "http://localhost:5173,http://localhost:8787",
+    "EXPECTED_ORIGINS": "https://stay-focused.luanxis.workers.dev",
     "PUBLIC_REGISTRATION": "false"
   },
   "triggers": {
