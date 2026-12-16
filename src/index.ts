@@ -1,0 +1,86 @@
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { countUsers, cleanupExpired } from './lib/db';
+import { expectedOrigins } from './lib/http';
+import { errorMessage } from './lib/i18n';
+import { getSessionInfo } from './lib/session';
+import { authRoutes } from './routes/auth';
+import { credentialRoutes } from './routes/credentials';
+import { syncRoutes } from './routes/sync';
+
+const app = new Hono<{ Bindings: CloudflareBindings }>();
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    return c.json({ error: err.message || 'Erro' }, err.status);
+  }
+  console.error(err);
+  return c.json({ error: errorMessage(c, 'server.internalError') }, 500);
+});
+
+// JSON API protection: application/json only (forces cross-origin preflight) +
+// Origin allowlist for the environment. Hono's csrf() middleware only covers
+// form content types, hence the custom check here.
+app.use('/api/*', async (c, next) => {
+  c.header('Cache-Control', 'no-store');
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  c.header('X-Frame-Options', 'DENY');
+
+  const method = c.req.method.toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const contentType = c.req.header('Content-Type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return c.json({ error: errorMessage(c, 'server.contentTypeJson') }, 415);
+    }
+    const origin = c.req.header('Origin');
+    if (origin && !expectedOrigins(c).includes(origin)) {
+      return c.json({ error: errorMessage(c, 'server.originNotAllowed') }, 403);
+    }
+  }
+  await next();
+});
+
+app.get('/api/health', (c) => c.json({ ok: true, rpId: c.env.RP_ID }));
+
+app.get('/api/config', async (c) => {
+  return c.json({
+    rpName: c.env.RP_NAME,
+    bootstrapOpen: (await countUsers(c.env.DB)) === 0,
+  });
+});
+
+app.get('/api/me', async (c) => {
+  const session = await getSessionInfo(c);
+  if (!session) {
+    return c.json({
+      authenticated: false,
+      bootstrapOpen: (await countUsers(c.env.DB)) === 0,
+    });
+  }
+  return c.json({
+    authenticated: true,
+    scope: session.scope,
+    user: { displayName: session.displayName },
+  });
+});
+
+app.route('/api/auth', authRoutes);
+app.route('/api/credentials', credentialRoutes);
+app.route('/api/sync', syncRoutes);
+
+app.notFound((c) => {
+  if (c.req.path.startsWith('/api/')) {
+    return c.json({ error: errorMessage(c, 'server.routeNotFound') }, 404);
+  }
+  // SPA: with run_worker_first, everything that is not /assets/* lands here;
+  // the ASSETS binding + not_found_handling returns index.html.
+  return c.env.ASSETS.fetch(c.req.raw);
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: unknown, env: CloudflareBindings): Promise<void> {
+    await cleanupExpired(env.DB, new Date().toISOString());
+  },
+};
