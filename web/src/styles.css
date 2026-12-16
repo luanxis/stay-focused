@@ -481,6 +481,45 @@ button.small {
     min-width: 40px;
     min-height: 40px;
   }
+
+  /* Logged-out header: title/theme on row 1, tagline/language on row 2. */
+  .brand.auth-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 6px;
+  }
+
+  .brand.auth-header .brand-main,
+  .brand.auth-header .header-controls {
+    display: contents;
+  }
+
+  .brand.auth-header .brand-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .brand.row-between.auth-header .brand-subtitle {
+    grid-column: 1;
+    grid-row: 2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 0.92rem;
+  }
+
+  .brand.auth-header .theme-toggle--theme {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .brand.auth-header .theme-toggle--language {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
 }
 
 .sr-only {

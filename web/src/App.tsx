@@ -145,7 +145,7 @@ function ThemeToggle({
   labels: Record<ThemePreference, string>;
 }) {
   return (
-    <div className="theme-toggle" role="group" aria-label={labels.system}>
+    <div className="theme-toggle theme-toggle--theme" role="group" aria-label={labels.system}>
       {THEME_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -182,7 +182,7 @@ function LanguageToggle({
   labels: Record<LocalePreference, string>;
 }) {
   return (
-    <div className="theme-toggle" role="group" aria-label={labels.system}>
+    <div className="theme-toggle theme-toggle--language" role="group" aria-label={labels.system}>
       {LANGUAGE_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -694,12 +694,12 @@ export default function App() {
   if (me.status === 'anonymous') {
     return (
       <main className="app">
-        <header className="brand row-between">
-          <div>
-            <h1>Stay Focused</h1>
-            <p>{t.brandTagline}</p>
+        <header className="brand row-between auth-header">
+          <div className="brand-main">
+            <h1 className="brand-title">Stay Focused</h1>
+            <p className="brand-subtitle">{t.brandTagline}</p>
           </div>
-          <div className="row">
+          <div className="row header-controls">
             <ThemeToggle
               value={themePref}
               onChange={changeTheme}
@@ -834,9 +834,9 @@ export default function App() {
   if (me.scope === 'recovery') {
     return (
       <main className="app">
-        <header className="brand row-between">
-          <h1>Stay Focused</h1>
-          <div className="row">
+        <header className="brand row-between auth-header">
+          <h1 className="brand-title">Stay Focused</h1>
+          <div className="row header-controls">
             <ThemeToggle
               value={themePref}
               onChange={changeTheme}
