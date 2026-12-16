@@ -11,6 +11,16 @@ export function expectedOrigins(c: AppContext): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Public registration gate. Default "false" keeps the app single-user:
+ * anonymous sign-up is only accepted for the very first account, unless
+ * PUBLIC_REGISTRATION=true opens it to everyone. String() compare because
+ * the generated binding types pin the config-file literal ("false").
+ */
+export function isPublicRegistration(c: AppContext): boolean {
+  return String(c.env.PUBLIC_REGISTRATION ?? '') === 'true';
+}
+
 export function clientIp(c: AppContext): string {
   return c.req.header('CF-Connecting-IP') ?? 'unknown';
 }

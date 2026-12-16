@@ -33,7 +33,8 @@
   "vars": {
     "RP_ID": "localhost",
     "RP_NAME": "Stay Focused",
-    "EXPECTED_ORIGINS": "http://localhost:5173,http://localhost:8787"
+    "EXPECTED_ORIGINS": "http://localhost:5173,http://localhost:8787",
+    "PUBLIC_REGISTRATION": "false"
   },
   "triggers": {
     "crons": ["0 * * * *"]

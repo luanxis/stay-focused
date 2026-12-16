@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { countUsers, cleanupExpired } from './lib/db';
-import { expectedOrigins } from './lib/http';
+import { expectedOrigins, isPublicRegistration } from './lib/http';
 import { errorMessage } from './lib/i18n';
 import { getSessionInfo } from './lib/session';
 import { authRoutes } from './routes/auth';
@@ -44,9 +44,12 @@ app.use('/api/*', async (c, next) => {
 app.get('/api/health', (c) => c.json({ ok: true, rpId: c.env.RP_ID }));
 
 app.get('/api/config', async (c) => {
+  const publicRegistration = isPublicRegistration(c);
   return c.json({
     rpName: c.env.RP_NAME,
-    bootstrapOpen: (await countUsers(c.env.DB)) === 0,
+    publicRegistration,
+    registrationOpen:
+      publicRegistration || (await countUsers(c.env.DB)) === 0,
   });
 });
 
@@ -55,7 +58,8 @@ app.get('/api/me', async (c) => {
   if (!session) {
     return c.json({
       authenticated: false,
-      bootstrapOpen: (await countUsers(c.env.DB)) === 0,
+      registrationOpen:
+        isPublicRegistration(c) || (await countUsers(c.env.DB)) === 0,
     });
   }
   return c.json({

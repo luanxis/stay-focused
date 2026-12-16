@@ -27,7 +27,12 @@ import {
   parseTransports,
   type ChallengeRow,
 } from '../lib/db';
-import { enforceRateLimit, expectedOrigins, clientIp } from '../lib/http';
+import {
+  enforceRateLimit,
+  expectedOrigins,
+  clientIp,
+  isPublicRegistration,
+} from '../lib/http';
 import { defaultDisplayName, errorMessage } from '../lib/i18n';
 import {
   clearPreauthCookie,
@@ -192,8 +197,9 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         transports: parseTransports(cred.transports),
       }));
     } else {
-      // Single-user bootstrap: only while no account exists yet.
-      if ((await countUsers(c.env.DB)) > 0) {
+      // Single-user by default: anonymous sign-up only for the first account,
+      // unless PUBLIC_REGISTRATION=true opens registration to everyone.
+      if (!isPublicRegistration(c) && (await countUsers(c.env.DB)) > 0) {
         throw new HTTPException(403, {
           message: errorMessage(c, 'auth.registrationClosed'),
         });
