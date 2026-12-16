@@ -37,7 +37,12 @@ await check('GET /api/health', async () => {
 
 await check('GET /api/config', async () => {
   const { status, body } = await getJson('/api/config');
-  assert(status === 200 && typeof body.bootstrapOpen === 'boolean', `got ${status}`);
+  assert(
+    status === 200 &&
+      typeof body.registrationOpen === 'boolean' &&
+      body.publicRegistration === false,
+    `got ${status} ${JSON.stringify(body)}`,
+  );
 });
 
 await check('GET /api/me logged out', async () => {
@@ -60,6 +65,23 @@ await check('GET /api/sync/pull without auth -> 401 (pt-BR)', async () => {
   });
   assert(status === 401, `expected 401, got ${status}`);
   assert(body.error === 'Não autenticado', `expected Portuguese message, got ${body.error}`);
+});
+
+await check('POST /api/device-enrollments without auth -> 401', async () => {
+  const { status, body } = await postJson('/api/device-enrollments');
+  assert(status === 401, `expected 401, got ${status}`);
+  assert(body.error === 'Not authenticated', `expected English message, got ${body.error}`);
+});
+
+await check('POST /api/device-enrollments/redeem invalid code -> 401', async () => {
+  const { status, body } = await postJson('/api/device-enrollments/redeem', {
+    code: 'XXXX-XXXX-XXXX',
+  });
+  assert(status === 401, `expected 401, got ${status}`);
+  assert(
+    body.error === 'Invalid or expired device code.',
+    `expected English message, got ${body.error}`,
+  );
 });
 
 await check('POST /api/auth/login/options generates challenge', async () => {
