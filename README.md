@@ -50,6 +50,11 @@ Reset the local database: delete `.wrangler/state` and run
 - **Recovery:** 10 backup codes (SHA-256 hashes in D1) shown once. A valid
   code creates a `recovery`-scoped session that can only register a new
   passkey (promoted to `full` right after).
+- **Adding a device:** a logged-in session can mint a one-time pairing code
+  (10-minute expiry, hash stored in D1). Entering it on the new device opens
+  the same restricted session used by recovery, which can only register that
+  device's own passkey before being promoted to a full session — backup codes
+  are never consumed just to add a device.
 - **Focus:** the timer runs locally (timestamp-based, tolerant to background
   tabs and offline use). Finished sessions enter a local queue and sync
   (append-only, idempotent by UUID) — computer and phone share one history.
@@ -77,7 +82,7 @@ Reset the local database: delete `.wrangler/state` and run
 src/
   index.ts          Hono app, middleware, SPA fallback, cleanup cron
   lib/              crypto, sessions/cookies, D1, validation, rate limiting, i18n
-  routes/           auth (WebAuthn + recovery), credentials, sync
+  routes/           auth (WebAuthn + recovery), credentials, enrollments, sync
 web/src/            React PWA (local-first timer + sync queue), i18n dictionaries
 migrations/         D1 schema
 scripts/smoke.mjs   local API smoke tests
