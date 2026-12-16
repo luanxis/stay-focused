@@ -1,0 +1,5 @@
+# Local development needs no secrets: RP_ID/RP_NAME/EXPECTED_ORIGINS live in
+# wrangler.jsonc (vars), and sessions are opaque (hash in D1, no signing key).
+#
+# If registration ever becomes public and Turnstile is added, store the secret
+# with: wrangler secret put TURNSTILE_SECRET_KEY
