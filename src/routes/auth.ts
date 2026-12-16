@@ -223,6 +223,9 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         residentKey: 'preferred',
         userVerification: 'required',
       },
+      // Adding a passkey from an existing session should target this device's
+      // own authenticator (Windows Hello, Touch ID, ...) rather than a roaming one.
+      ...(session ? ({ preferredAuthenticatorType: 'localDevice' } as const) : {}),
       excludeCredentials,
     });
 

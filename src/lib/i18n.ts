@@ -29,6 +29,7 @@ const messages = {
     'credentials.notFound': 'Passkey not found.',
     'credentials.lastPasskeyNeedsCodes':
       'This is your last passkey. Generate backup codes before removing it.',
+    'enrollment.invalidOrExpired': 'Invalid or expired device code.',
   },
   'pt-BR': {
     'server.internalError': 'Erro interno do servidor',
@@ -59,6 +60,7 @@ const messages = {
     'credentials.notFound': 'Passkey não encontrada.',
     'credentials.lastPasskeyNeedsCodes':
       'Esta é sua última passkey. Gere códigos de backup antes de removê-la.',
+    'enrollment.invalidOrExpired': 'Código de dispositivo inválido ou expirado.',
   },
 } as const;
 

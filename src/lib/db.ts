@@ -47,6 +47,15 @@ export interface ChallengeRow {
   created_at: string;
 }
 
+export interface DeviceEnrollmentRow {
+  id: string;
+  user_id: string;
+  code_hash: string;
+  created_at: string;
+  expires_at: string;
+  used_at: string | null;
+}
+
 export interface FocusSessionRow {
   id: string;
   user_id: string;

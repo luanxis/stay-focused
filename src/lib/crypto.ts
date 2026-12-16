@@ -61,6 +61,17 @@ export async function generateRecoveryCodes(
   return { codes, hashes };
 }
 
+/** One pairing code for adding a new device (12 chars, grouped for typing). */
+export async function generateDeviceEnrollmentCode(): Promise<{
+  code: string;
+  hash: string;
+}> {
+  const raw =
+    randomRecoverySegment(4) + randomRecoverySegment(4) + randomRecoverySegment(4);
+  const code = raw.match(/.{4}/g)!.join('-');
+  return { code, hash: await sha256Hex(normalizeRecoveryCode(code)) };
+}
+
 export function trimPadding(value: string): string {
   return value.replace(/=+$/, '');
 }
