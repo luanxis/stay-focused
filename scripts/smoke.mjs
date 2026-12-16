@@ -1,0 +1,93 @@
+const base = process.env.SMOKE_BASE_URL ?? 'http://localhost:8787';
+
+let failures = 0;
+
+async function check(name, fn) {
+  try {
+    await fn();
+    console.log(`ok - ${name}`);
+  } catch (err) {
+    failures += 1;
+    console.log(`FAIL - ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function getJson(path, headers = {}) {
+  const res = await fetch(`${base}${path}`, { headers });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+
+async function postJson(path, body = {}) {
+  const res = await fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+
+await check('GET /api/health', async () => {
+  const { status, body } = await getJson('/api/health');
+  assert(status === 200 && body.ok === true, `expected 200 ok, got ${status}`);
+});
+
+await check('GET /api/config', async () => {
+  const { status, body } = await getJson('/api/config');
+  assert(status === 200 && typeof body.bootstrapOpen === 'boolean', `got ${status}`);
+});
+
+await check('GET /api/me logged out', async () => {
+  const { status, body } = await getJson('/api/me');
+  assert(
+    status === 200 && body.authenticated === false,
+    `expected anonymous, got ${status} ${JSON.stringify(body)}`,
+  );
+});
+
+await check('GET /api/sync/pull without auth -> 401 (en)', async () => {
+  const { status, body } = await getJson('/api/sync/pull');
+  assert(status === 401, `expected 401, got ${status}`);
+  assert(body.error === 'Not authenticated', `expected English message, got ${body.error}`);
+});
+
+await check('GET /api/sync/pull without auth -> 401 (pt-BR)', async () => {
+  const { status, body } = await getJson('/api/sync/pull', {
+    'Accept-Language': 'pt-BR',
+  });
+  assert(status === 401, `expected 401, got ${status}`);
+  assert(body.error === 'Não autenticado', `expected Portuguese message, got ${body.error}`);
+});
+
+await check('POST /api/auth/login/options generates challenge', async () => {
+  const { status, body } = await postJson('/api/auth/login/options');
+  assert(status === 200 && typeof body.challenge === 'string', `got ${status}`);
+  assert(body.rpId === 'localhost', `unexpected rpId: ${body.rpId}`);
+});
+
+await check('POST /api/auth/register/options (bootstrap or closed)', async () => {
+  const { status, body } = await postJson('/api/auth/register/options', {
+    displayName: 'Smoke',
+  });
+  assert(
+    status === 200 || status === 403,
+    `expected 200 (open bootstrap) or 403 (account exists), got ${status} ${JSON.stringify(body)}`,
+  );
+  if (status === 200) {
+    assert(typeof body.challenge === 'string', 'missing challenge');
+  }
+});
+
+await check('POST without application/json -> 415', async () => {
+  const res = await fetch(`${base}/api/auth/login/options`, { method: 'POST' });
+  assert(res.status === 415, `expected 415, got ${res.status}`);
+});
+
+if (failures > 0) {
+  console.log(`\n${failures} failure(s)`);
+  process.exit(1);
+}
+console.log('\nSmoke OK');
