@@ -39,7 +39,6 @@ export interface Settings {
   ambience: AmbienceKind;
   ambienceVolume: number;
   breaksEnabled: boolean;
-  breakMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,7 +47,6 @@ export const DEFAULT_SETTINGS: Settings = {
   ambience: 'off',
   ambienceVolume: 0.5,
   breaksEnabled: true,
-  breakMinutes: 5,
 };
 
 const SESSIONS_KEY = 'sf.sessions.v1';
@@ -100,7 +98,13 @@ export function saveActiveTimer(timer: ActiveTimer | null): void {
 }
 
 export function loadSettings(): Settings {
-  return { ...DEFAULT_SETTINGS, ...readJson<Partial<Settings>>(SETTINGS_KEY, {}) };
+  const stored = readJson<Partial<Settings>>(SETTINGS_KEY, {});
+  // Drop the legacy fixed breakMinutes setting from older stored settings.
+  const { breakMinutes: _legacyBreakMinutes, ...rest } = stored as Partial<Settings> & {
+    breakMinutes?: number;
+  };
+  void _legacyBreakMinutes;
+  return { ...DEFAULT_SETTINGS, ...rest };
 }
 
 export function saveSettings(settings: Settings): void {

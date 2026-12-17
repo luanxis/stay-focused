@@ -495,13 +495,15 @@ export default function App() {
 
   function startFocus(): void {
     if (!Number.isFinite(effectiveMinutes) || effectiveMinutes <= 0) return;
+    const focusSeconds = Math.round(effectiveMinutes * 60);
+    const breakSeconds = settings.breaksEnabled
+      ? Math.min(20 * 60, Math.max(60, Math.round(focusSeconds * 0.2)))
+      : 0;
     const timer: ActiveTimer = {
       phase: 'focus',
-      durationSeconds: Math.round(effectiveMinutes * 60),
-      focusDurationSeconds: Math.round(effectiveMinutes * 60),
-      breakDurationSeconds: settings.breaksEnabled
-        ? Math.round(settings.breakMinutes * 60)
-        : 0,
+      durationSeconds: focusSeconds,
+      focusDurationSeconds: focusSeconds,
+      breakDurationSeconds: breakSeconds,
       intention: intention.trim(),
       distractions: 0,
       segmentStartedAtEpoch: Date.now(),
@@ -1155,24 +1157,17 @@ export default function App() {
                   {t.breaksEnabled}
                 </label>
                 {settings.breaksEnabled && (
-                  <label>
-                    {t.breakDurationLabel}
-                    <select
-                      value={settings.breakMinutes}
-                      onChange={(e) =>
-                        updateSettings({
-                          ...settings,
-                          breakMinutes: Number(e.target.value),
-                        })
-                      }
-                    >
-                      {[3, 5, 10, 15].map((min) => (
-                        <option key={min} value={min}>
-                          {t.formatDuration(min * 60)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <span className="muted break-hint">
+                    {t.breaksForFocus(
+                      t.formatDuration(Math.round(effectiveMinutes * 60)),
+                      t.formatDuration(
+                        Math.min(
+                          20 * 60,
+                          Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
+                        ),
+                      ),
+                    )}
+                  </span>
                 )}
                 <label>
                   <AppIcon icon={Waves} size={16} />

@@ -83,7 +83,7 @@ export interface Translations {
   ambienceBrown: string;
   ambienceVolume: string;
   breaksEnabled: string;
-  breakDurationLabel: string;
+  breaksForFocus: (focus: string, breakDuration: string) => string;
   breakPhaseLabel: string;
   skipBreak: string;
   breakDoneNotice: string;
@@ -221,7 +221,8 @@ const en: Translations = {
   ambienceBrown: 'Brown noise',
   ambienceVolume: 'Volume',
   breaksEnabled: 'Automatic breaks',
-  breakDurationLabel: 'Break length',
+  breaksForFocus: (focus, breakDuration) =>
+    `Break of ${breakDuration} for a ${focus} focus`,
   breakPhaseLabel: 'Break',
   skipBreak: 'Skip break',
   breakDoneNotice: 'Break done. Ready for the next session?',
@@ -374,7 +375,8 @@ const ptBR: Translations = {
   ambienceBrown: 'Ruído marrom',
   ambienceVolume: 'Volume',
   breaksEnabled: 'Pausas automáticas',
-  breakDurationLabel: 'Duração da pausa',
+  breaksForFocus: (focus, breakDuration) =>
+    `Pausa de ${breakDuration} para foco de ${focus}`,
   breakPhaseLabel: 'Pausa',
   skipBreak: 'Pular pausa',
   breakDoneNotice: 'Pausa concluída. Pronto para a próxima sessão?',

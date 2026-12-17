@@ -285,6 +285,11 @@ button.small {
   width: auto;
 }
 
+.break-hint {
+  flex-basis: 100%;
+  font-size: 0.92rem;
+}
+
 .settings-row select {
   font: inherit;
   font-weight: 600;
