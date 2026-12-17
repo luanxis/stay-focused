@@ -4,6 +4,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
   "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
