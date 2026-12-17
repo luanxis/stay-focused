@@ -77,6 +77,7 @@ export interface Translations {
   cleanScreenLabel: string;
   startFocus: (minutes: number) => string;
   customDurationSr: string;
+  customDurationPlaceholder: string;
   formatDuration: (totalSeconds: number) => string;
   todayTitle: string;
   todaySummary: (total: number, completed: number) => string;
@@ -201,6 +202,7 @@ const en: Translations = {
   cleanScreenLabel: 'Clean screen (fullscreen)',
   startFocus: (minutes) => `Start focus · ${minutes} min`,
   customDurationSr: 'Custom duration in minutes',
+  customDurationPlaceholder: 'Custom',
   formatDuration: (totalSeconds) => {
     const min = Math.round(totalSeconds / 60);
     if (min < 60) return `${min} min`;
@@ -340,6 +342,7 @@ const ptBR: Translations = {
   cleanScreenLabel: 'Tela limpa (tela cheia)',
   startFocus: (minutes) => `Começar foco · ${minutes} min`,
   customDurationSr: 'Duração personalizada em minutos',
+  customDurationPlaceholder: 'Outro',
   formatDuration: (totalSeconds) => {
     const min = Math.round(totalSeconds / 60);
     if (min < 60) return `${min} min`;

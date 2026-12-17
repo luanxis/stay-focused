@@ -1016,7 +1016,7 @@ export default function App() {
                     min={1}
                     max={24 * 60}
                     inputMode="numeric"
-                    placeholder="Outro"
+                    placeholder={t.customDurationPlaceholder}
                     value={customMinutes}
                     onChange={(e) => setCustomMinutes(e.target.value)}
                   />
