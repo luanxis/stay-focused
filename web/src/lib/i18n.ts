@@ -110,6 +110,18 @@ export interface Translations {
   addPasskeyButton: string;
   addPasskeyHint: string;
   credentialsTitle: string;
+  sessionsTitle: string;
+  sessionsBody: string;
+  noSessions: string;
+  currentDevice: string;
+  unknownDevice: string;
+  revokeSession: string;
+  revokeOthers: string;
+  confirmRevokeSession: (label: string) => string;
+  confirmRevokeOthers: string;
+  authMethodLogin: string;
+  authMethodRecovery: string;
+  authMethodEnroll: string;
   noCredentials: string;
   deviceNameLabel: string;
   credentialMulti: string;
@@ -262,6 +274,20 @@ const en: Translations = {
   addPasskeyHint:
     "Register this device's biometrics or security key on your account.",
   credentialsTitle: 'Registered passkeys',
+  sessionsTitle: 'Signed-in devices',
+  sessionsBody:
+    'Devices with an active session on your account. Revoke any device you no longer recognize.',
+  noSessions: 'No active sessions found.',
+  currentDevice: 'This device',
+  unknownDevice: 'Unknown device',
+  revokeSession: 'Revoke',
+  revokeOthers: 'Revoke other sessions',
+  confirmRevokeSession: (label) => `Revoke the session on ${label}? That device will be signed out.`,
+  confirmRevokeOthers:
+    'Revoke all other sessions? Other devices will be signed out.',
+  authMethodLogin: 'Passkey sign-in',
+  authMethodRecovery: 'Backup code',
+  authMethodEnroll: 'Device pairing',
   noCredentials: 'No passkeys listed.',
   deviceNameLabel: 'Device name',
   credentialMulti: 'Synced (cloud)',
@@ -416,6 +442,21 @@ const ptBR: Translations = {
   addPasskeyHint:
     'Registre a biometria ou a chave de segurança deste aparelho na sua conta.',
   credentialsTitle: 'Passkeys registradas',
+  sessionsTitle: 'Dispositivos conectados',
+  sessionsBody:
+    'Aparelhos com sessão ativa na sua conta. Revogue qualquer um que você não reconheça.',
+  noSessions: 'Nenhuma sessão ativa encontrada.',
+  currentDevice: 'Este aparelho',
+  unknownDevice: 'Dispositivo desconhecido',
+  revokeSession: 'Revogar',
+  revokeOthers: 'Revogar outras sessões',
+  confirmRevokeSession: (label) =>
+    `Revogar a sessão em ${label}? Esse aparelho será desconectado.`,
+  confirmRevokeOthers:
+    'Revogar todas as outras sessões? Os outros aparelhos serão desconectados.',
+  authMethodLogin: 'Entrada por passkey',
+  authMethodRecovery: 'Código de backup',
+  authMethodEnroll: 'Pareamento de dispositivo',
   noCredentials: 'Nenhuma passkey listada.',
   deviceNameLabel: 'Nome do dispositivo',
   credentialMulti: 'Sincronizada (nuvem)',

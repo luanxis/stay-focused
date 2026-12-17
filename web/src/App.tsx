@@ -34,7 +34,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AppIcon } from './components/AppIcon';
-import { ApiError, api, setApiLocale, type CredentialItem } from './lib/api';
+import {
+  ApiError,
+  api,
+  setApiLocale,
+  type ActiveSession,
+  type CredentialItem,
+} from './lib/api';
 import {
   pauseAmbience,
   startAmbience,
@@ -118,6 +124,30 @@ function formatDateTime(iso: string, locale: string): string {
   return Number.isNaN(date.getTime())
     ? iso
     : new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
+
+function formatRelativeTime(iso: string, locale: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const divisions: Array<{ amount: number; unit: Intl.RelativeTimeFormatUnit }> = [
+    { amount: 60, unit: 'second' },
+    { amount: 60, unit: 'minute' },
+    { amount: 24, unit: 'hour' },
+    { amount: 7, unit: 'day' },
+    { amount: 4.34524, unit: 'week' },
+    { amount: 12, unit: 'month' },
+    { amount: Number.POSITIVE_INFINITY, unit: 'year' },
+  ];
+  let value = diffSeconds;
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  for (const division of divisions) {
+    if (Math.abs(value) < division.amount) {
+      return formatter.format(Math.round(value), division.unit);
+    }
+    value /= division.amount;
+  }
+  return formatter.format(Math.round(value), 'year');
 }
 
 function sortSessionsDesc(sessions: FocusSessionRecord[]): FocusSessionRecord[] {
@@ -249,6 +279,8 @@ export default function App() {
 
   const [credentials, setCredentials] = useState<CredentialItem[]>([]);
   const [credentialsLoading, setCredentialsLoading] = useState(false);
+  const [activeSessions, setActiveSessions] = useState<ActiveSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -448,6 +480,7 @@ export default function App() {
       await api.logout();
     } finally {
       setCredentials([]);
+      setActiveSessions([]);
       setEnrollmentCode(null);
       setView('focus');
       setMe({ status: 'anonymous', registrationOpen: false });
@@ -669,17 +702,30 @@ export default function App() {
     if (view !== 'account' || me.status !== 'authenticated' || me.scope !== 'full') return;
     let cancelled = false;
     setCredentialsLoading(true);
+    setSessionsLoading(true);
     setAccountError(null);
-    api
-      .listCredentials()
-      .then((data) => {
-        if (!cancelled) setCredentials(data.credentials);
-      })
-      .catch((err) => {
-        if (!cancelled) setAccountError(friendlyError(err, t));
+    Promise.allSettled([api.listCredentials(), api.listSessions()])
+      .then(([credResult, sessResult]) => {
+        if (cancelled) return;
+        if (credResult.status === 'fulfilled') {
+          setCredentials(credResult.value.credentials);
+        }
+        if (sessResult.status === 'fulfilled') {
+          setActiveSessions(sessResult.value.sessions);
+        }
+        const failure =
+          credResult.status === 'rejected'
+            ? credResult.reason
+            : sessResult.status === 'rejected'
+              ? sessResult.reason
+              : null;
+        if (failure) setAccountError(friendlyError(failure, t));
       })
       .finally(() => {
-        if (!cancelled) setCredentialsLoading(false);
+        if (!cancelled) {
+          setCredentialsLoading(false);
+          setSessionsLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -691,6 +737,46 @@ export default function App() {
     try {
       const data = await api.listCredentials();
       setCredentials(data.credentials);
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  async function reloadActiveSessions(): Promise<void> {
+    setAccountError(null);
+    try {
+      const data = await api.listSessions();
+      setActiveSessions(data.sessions);
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  function authMethodLabel(method: string): string {
+    if (method === 'recovery') return t.authMethodRecovery;
+    if (method === 'enroll') return t.authMethodEnroll;
+    return t.authMethodLogin;
+  }
+
+  async function revokeSession(session: ActiveSession): Promise<void> {
+    if (!session.id) return;
+    const label = session.deviceLabel ?? t.unknownDevice;
+    if (!window.confirm(t.confirmRevokeSession(label))) return;
+    setAccountError(null);
+    try {
+      await api.revokeSession(session.id);
+      await reloadActiveSessions();
+    } catch (err) {
+      setAccountError(friendlyError(err, t));
+    }
+  }
+
+  async function revokeOtherSessions(): Promise<void> {
+    if (!window.confirm(t.confirmRevokeOthers)) return;
+    setAccountError(null);
+    try {
+      await api.revokeOtherSessions();
+      await reloadActiveSessions();
     } catch (err) {
       setAccountError(friendlyError(err, t));
     }
@@ -1422,6 +1508,76 @@ export default function App() {
                   </li>
                 ))}
               </ul>
+            )}
+          </section>
+
+          <section className="card">
+            <h2 className="heading-icon">
+              <AppIcon icon={Smartphone} size={20} /> {t.sessionsTitle}
+            </h2>
+            <p className="muted">{t.sessionsBody}</p>
+            {sessionsLoading ? (
+              <p className="muted">{t.loading}</p>
+            ) : activeSessions.length === 0 ? (
+              <p className="muted">{t.noSessions}</p>
+            ) : (
+              <>
+                {activeSessions.some((s) => !s.isCurrent) && (
+                  <div>
+                    <button
+                      type="button"
+                      className="danger small"
+                      onClick={() => void revokeOtherSessions()}
+                    >
+                      <AppIcon icon={LogOut} size={16} />
+                      {t.revokeOthers}
+                    </button>
+                  </div>
+                )}
+                <ul className="history-list">
+                  {activeSessions.map((session, index) => {
+                    const location = [session.city, session.country]
+                      .filter(Boolean)
+                      .join(' · ');
+                    return (
+                      <li key={session.id ?? `${session.createdAt}-${index}`}>
+                        <div>
+                          <strong className="cred-name">
+                            <AppIcon icon={Smartphone} size={16} />
+                            {session.deviceLabel ?? t.unknownDevice}
+                          </strong>
+                          <span className="muted">
+                            {[location, authMethodLabel(session.authMethod)]
+                              .filter(Boolean)
+                              .join(' · ')}
+                            <br />
+                            {t.lastUsed(
+                              formatRelativeTime(session.lastSeenAt, locale),
+                            )}{' '}
+                            · {t.createdAt(
+                              formatDateTime(session.createdAt, locale),
+                            )}
+                          </span>
+                        </div>
+                        {session.isCurrent ? (
+                          <span className="badge">{t.currentDevice}</span>
+                        ) : (
+                          session.id && (
+                            <button
+                              type="button"
+                              className="danger small"
+                              onClick={() => void revokeSession(session)}
+                            >
+                              <AppIcon icon={X} size={16} />
+                              {t.revokeSession}
+                            </button>
+                          )
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </section>
 

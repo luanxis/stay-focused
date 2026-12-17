@@ -24,6 +24,18 @@ export interface CredentialItem {
   lastUsedAt: string | null;
 }
 
+export interface ActiveSession {
+  id: string | null;
+  deviceLabel: string | null;
+  country: string | null;
+  city: string | null;
+  authMethod: string;
+  scope: string;
+  createdAt: string;
+  lastSeenAt: string;
+  isCurrent: boolean;
+}
+
 interface RegisterVerifyResult {
   verified: boolean;
   bootstrapped: boolean;
@@ -127,6 +139,17 @@ export const api = {
     request<{ ok: boolean }>(`/api/credentials/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+
+  listSessions: () => request<{ sessions: ActiveSession[] }>('/api/sessions'),
+  revokeSession: (id: string) =>
+    request<{ ok: boolean }>(`/api/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  revokeOtherSessions: () =>
+    request<{ ok: boolean; revoked: number }>(
+      '/api/sessions/revoke-others',
+      postBody({}),
+    ),
 
   pushSessions: (sessions: FocusSessionRecord[]) =>
     request<{ ok: boolean; received: number }>('/api/sync/push', {
