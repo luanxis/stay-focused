@@ -67,6 +67,24 @@ await check('GET /api/sync/pull without auth -> 401 (pt-BR)', async () => {
   assert(body.error === 'Não autenticado', `expected Portuguese message, got ${body.error}`);
 });
 
+await check('GET /api/sessions without auth -> 401', async () => {
+  const { status } = await getJson('/api/sessions');
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
+await check('POST /api/sessions/revoke-others without auth -> 401', async () => {
+  const { status } = await postJson('/api/sessions/revoke-others');
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
+await check('DELETE /api/sessions/:id without auth -> 401', async () => {
+  const res = await fetch(`${base}/api/sessions/some-session-id`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  assert(res.status === 401, `expected 401, got ${res.status}`);
+});
+
 await check('POST /api/device-enrollments without auth -> 401', async () => {
   const { status, body } = await postJson('/api/device-enrollments');
   assert(status === 401, `expected 401, got ${status}`);
