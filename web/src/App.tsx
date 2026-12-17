@@ -15,6 +15,7 @@ import {
   LogOut,
   Maximize,
   Monitor,
+  MonitorSmartphone,
   Moon,
   Pause,
   Pencil,
@@ -148,6 +149,13 @@ function formatRelativeTime(iso: string, locale: string): string {
     value /= division.amount;
   }
   return formatter.format(Math.round(value), 'year');
+}
+
+function deviceIconForLabel(label: string | null | undefined): LucideIcon {
+  if (!label) return MonitorSmartphone;
+  if (/Android|iOS/.test(label)) return Smartphone;
+  if (/Windows|macOS|Linux/.test(label)) return Monitor;
+  return MonitorSmartphone;
 }
 
 function sortSessionsDesc(sessions: FocusSessionRecord[]): FocusSessionRecord[] {
@@ -1399,7 +1407,7 @@ export default function App() {
 
           <section className="card">
             <h2 className="heading-icon">
-              <AppIcon icon={Smartphone} size={20} /> {t.addDeviceTitle}
+              <AppIcon icon={MonitorSmartphone} size={20} /> {t.addDeviceTitle}
             </h2>
             <p className="muted">{t.addDeviceBody}</p>
             {enrollmentCode ? (
@@ -1513,7 +1521,7 @@ export default function App() {
 
           <section className="card">
             <h2 className="heading-icon">
-              <AppIcon icon={Smartphone} size={20} /> {t.sessionsTitle}
+              <AppIcon icon={MonitorSmartphone} size={20} /> {t.sessionsTitle}
             </h2>
             <p className="muted">{t.sessionsBody}</p>
             {sessionsLoading ? (
@@ -1543,7 +1551,10 @@ export default function App() {
                       <li key={session.id ?? `${session.createdAt}-${index}`}>
                         <div>
                           <strong className="cred-name">
-                            <AppIcon icon={Smartphone} size={16} />
+                            <AppIcon
+                              icon={deviceIconForLabel(session.deviceLabel)}
+                              size={16}
+                            />
                             {session.deviceLabel ?? t.unknownDevice}
                           </strong>
                           <span className="muted">
@@ -1582,21 +1593,27 @@ export default function App() {
           </section>
 
           <section className="card">
-            <h2>{t.appearanceTitle}</h2>
-            <p className="muted">{t.appearanceBody}</p>
-            <div>
+            <h2>{t.backupCodesTitle}</h2>
+            <p className="muted">{t.backupCodesBody}</p>
+            <button type="button" onClick={() => void regenerateCodes()}>
+              <AppIcon icon={RefreshCw} />
+              {t.regenerateCodesButton}
+            </button>
+          </section>
+
+          <section className="card">
+            <h2>{t.preferencesTitle}</h2>
+            <p className="muted">{t.preferencesBody}</p>
+            <div className="pref-row">
+              <span>{t.appearanceTitle}</span>
               <ThemeToggle
                 value={themePref}
                 onChange={changeTheme}
                 labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
               />
             </div>
-          </section>
-
-          <section className="card">
-            <h2>{t.languageTitle}</h2>
-            <p className="muted">{t.languageBody}</p>
-            <div>
+            <div className="pref-row">
+              <span>{t.languageTitle}</span>
               <LanguageToggle
                 value={localePref}
                 onChange={changeLocale}
@@ -1607,15 +1624,6 @@ export default function App() {
                 }}
               />
             </div>
-          </section>
-
-          <section className="card">
-            <h2>{t.backupCodesTitle}</h2>
-            <p className="muted">{t.backupCodesBody}</p>
-            <button type="button" onClick={() => void regenerateCodes()}>
-              <AppIcon icon={RefreshCw} />
-              {t.regenerateCodesButton}
-            </button>
           </section>
         </>
       )}

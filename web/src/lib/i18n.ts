@@ -60,7 +60,6 @@ export interface Translations {
   themeDark: string;
   themeSystem: string;
   languageTitle: string;
-  languageBody: string;
   languageSystem: string;
   languagePortuguese: string;
   languageEnglish: string;
@@ -138,7 +137,8 @@ export interface Translations {
   backupCodesBody: string;
   regenerateCodesButton: string;
   appearanceTitle: string;
-  appearanceBody: string;
+  preferencesTitle: string;
+  preferencesBody: string;
 }
 
 const en: Translations = {
@@ -208,8 +208,6 @@ const en: Translations = {
   themeDark: 'Dark',
   themeSystem: 'System',
   languageTitle: 'Language',
-  languageBody:
-    'App language on this device, or follow the system language. The choice is saved on this device and does not sync.',
   languageSystem: 'System',
   languagePortuguese: 'Portuguese (Brazil)',
   languageEnglish: 'English',
@@ -305,8 +303,8 @@ const en: Translations = {
     'Recovery alternative if you lose every device. Generating new codes invalidates the current unused ones.',
   regenerateCodesButton: 'Generate new codes',
   appearanceTitle: 'Appearance',
-  appearanceBody:
-    'Light, dark or follow this device’s system. The choice is saved on this device and does not sync.',
+  preferencesTitle: 'Preferences on this device',
+  preferencesBody: 'Theme and language are saved on this device only and do not sync.',
 };
 
 const ptBR: Translations = {
@@ -376,8 +374,6 @@ const ptBR: Translations = {
   themeDark: 'Escuro',
   themeSystem: 'Sistema',
   languageTitle: 'Idioma',
-  languageBody:
-    'Idioma do app neste aparelho, ou seguir o idioma do sistema. A escolha fica salva neste aparelho e não sincroniza.',
   languageSystem: 'Sistema',
   languagePortuguese: 'Português (Brasil)',
   languageEnglish: 'Inglês',
@@ -474,8 +470,8 @@ const ptBR: Translations = {
     'Alternativa de recuperação se você perder todos os aparelhos. Gerar novos invalida os códigos atuais não usados.',
   regenerateCodesButton: 'Gerar novos códigos',
   appearanceTitle: 'Aparência',
-  appearanceBody:
-    'Tema claro, escuro ou seguir o sistema deste aparelho. A escolha fica salva neste aparelho e não sincroniza.',
+  preferencesTitle: 'Preferências deste aparelho',
+  preferencesBody: 'Tema e idioma ficam salvos neste aparelho e não sincronizam.',
 };
 
 export const translations: Record<Locale, Translations> = {

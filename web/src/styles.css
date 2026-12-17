@@ -287,6 +287,15 @@ button.small {
   width: auto;
 }
 
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
 .break-hint {
   flex-basis: 100%;
   font-size: 0.92rem;
@@ -522,6 +531,17 @@ button.small {
 
   .tabs .tab {
     min-height: 48px;
+  }
+
+  /* Stack list rows so metadata gets full width instead of a narrow column. */
+  .history-list li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .history-list li > div {
+    width: 100%;
   }
 
   .recovery-box form.row button {
