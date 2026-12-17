@@ -121,6 +121,10 @@ input {
   font: inherit;
 }
 
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
 input:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--accent);
@@ -486,6 +490,10 @@ button.small {
   .header-actions button {
     min-width: 40px;
     min-height: 40px;
+  }
+
+  .recovery-box form.row button {
+    flex: 1 1 100%;
   }
 
   /* Logged-out header: title/theme on row 1, tagline/language on row 2. */

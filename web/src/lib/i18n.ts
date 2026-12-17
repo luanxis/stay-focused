@@ -29,6 +29,7 @@ export interface Translations {
   waitingPasskey: string;
   recoveryDetailsSummary: string;
   recoveryCodePlaceholder: string;
+  pairingCodePlaceholder: string;
   recoverySubmit: string;
   unsupportedTitle: string;
   unsupportedBody: string;
@@ -147,6 +148,7 @@ const en: Translations = {
   waitingPasskey: 'Waiting for your passkey…',
   recoveryDetailsSummary: 'Lost my devices — use a backup code',
   recoveryCodePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+  pairingCodePlaceholder: 'XXXX-XXXX-XXXX',
   recoverySubmit: 'Recover',
   unsupportedTitle: 'Passkeys are not supported in this browser',
   unsupportedBody:
@@ -233,7 +235,7 @@ const en: Translations = {
     `${name} · no password and no email — your passkeys are your identity.`,
   addPasskeyButton: 'Add a passkey on this device',
   addPasskeyHint:
-    'Use this on the other device (computer or phone) to unlock the same history there.',
+    "Register this device's biometrics or security key on your account.",
   credentialsTitle: 'Registered passkeys',
   noCredentials: 'No passkeys listed.',
   deviceNameLabel: 'Device name',
@@ -287,6 +289,7 @@ const ptBR: Translations = {
   waitingPasskey: 'Aguardando sua passkey…',
   recoveryDetailsSummary: 'Perdi meus dispositivos — usar código de backup',
   recoveryCodePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+  pairingCodePlaceholder: 'XXXX-XXXX-XXXX',
   recoverySubmit: 'Recuperar',
   unsupportedTitle: 'Passkeys não suportadas neste navegador',
   unsupportedBody:
@@ -373,7 +376,7 @@ const ptBR: Translations = {
     `${name} · sem senha e sem email — sua identidade são suas passkeys.`,
   addPasskeyButton: 'Adicionar passkey deste aparelho',
   addPasskeyHint:
-    'Use isto no outro aparelho (PC ou celular) para liberar o mesmo histórico nele.',
+    'Registre a biometria ou a chave de segurança deste aparelho na sua conta.',
   credentialsTitle: 'Passkeys registradas',
   noCredentials: 'Nenhuma passkey listada.',
   deviceNameLabel: 'Nome do dispositivo',

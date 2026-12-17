@@ -780,7 +780,7 @@ export default function App() {
                   <input
                     value={deviceCodeInput}
                     onChange={(e) => setDeviceCodeInput(e.target.value)}
-                    placeholder={t.recoveryCodePlaceholder}
+                    placeholder={t.pairingCodePlaceholder}
                     autoComplete="off"
                     required
                   />
