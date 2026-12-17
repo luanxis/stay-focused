@@ -7,6 +7,7 @@ import { getSessionInfo } from './lib/session';
 import { authRoutes } from './routes/auth';
 import { credentialRoutes } from './routes/credentials';
 import { enrollmentRoutes } from './routes/enrollments';
+import { sessionRoutes } from './routes/sessions';
 import { syncRoutes } from './routes/sync';
 
 const app = new Hono<{ Bindings: CloudflareBindings }>();
@@ -73,6 +74,7 @@ app.get('/api/me', async (c) => {
 app.route('/api/auth', authRoutes);
 app.route('/api/credentials', credentialRoutes);
 app.route('/api/device-enrollments', enrollmentRoutes);
+app.route('/api/sessions', sessionRoutes);
 app.route('/api/sync', syncRoutes);
 
 app.notFound((c) => {
