@@ -7,6 +7,7 @@ import {
 } from '@simplewebauthn/browser';
 import {
   Check,
+  Coffee,
   Copy,
   Fingerprint,
   History,
@@ -495,7 +496,12 @@ export default function App() {
   function startFocus(): void {
     if (!Number.isFinite(effectiveMinutes) || effectiveMinutes <= 0) return;
     const timer: ActiveTimer = {
+      phase: 'focus',
       durationSeconds: Math.round(effectiveMinutes * 60),
+      focusDurationSeconds: Math.round(effectiveMinutes * 60),
+      breakDurationSeconds: settings.breaksEnabled
+        ? Math.round(settings.breakMinutes * 60)
+        : 0,
       intention: intention.trim(),
       distractions: 0,
       segmentStartedAtEpoch: Date.now(),
@@ -548,6 +554,32 @@ export default function App() {
     finishingRef.current = true;
     try {
       const elapsed = elapsedSeconds(active, Date.now());
+      if ((active.phase ?? 'focus') === 'break') {
+        stopAmbience();
+        setActive(null);
+        saveActiveTimer(null);
+        setIntention(active.intention);
+        const focusMinutes = Math.round(
+          (active.focusDurationSeconds ?? 1500) / 60,
+        );
+        if ([25, 50, 90].includes(focusMinutes)) {
+          setPresetMinutes(focusMinutes);
+          setCustomMinutes('');
+        } else if (active.focusDurationSeconds) {
+          setCustomMinutes(String(focusMinutes));
+        }
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => undefined);
+        }
+        if (completed) {
+          if (settings.sound) playEndSound();
+          navigator.vibrate?.([120, 60, 120]);
+          setNotice(t.breakDoneNotice);
+        } else {
+          setNotice(t.breakSkippedNotice);
+        }
+        return;
+      }
       if (!completed && elapsed < 10) {
         if (!window.confirm(t.confirmEndEarly)) return;
       }
@@ -567,19 +599,40 @@ export default function App() {
         pendingSync: true,
       };
       persistSessions(sortSessionsDesc([record, ...sessionsRef.current]));
-      setActive(null);
-      saveActiveTimer(null);
-      stopAmbience();
-      setIntention('');
-      if (document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => undefined);
-      }
-      if (completed) {
+      if (completed && (active.breakDurationSeconds ?? 0) > 0) {
         if (settings.sound) playEndSound();
         navigator.vibrate?.([120, 60, 120]);
+        const now = Date.now();
+        const breakTimer: ActiveTimer = {
+          phase: 'break',
+          durationSeconds: active.breakDurationSeconds!,
+          focusDurationSeconds: active.durationSeconds,
+          breakDurationSeconds: active.breakDurationSeconds,
+          intention: active.intention,
+          distractions: 0,
+          segmentStartedAtEpoch: now,
+          elapsedBeforePauseSeconds: 0,
+          status: 'running',
+          createdAtEpoch: now,
+        };
+        setActive(breakTimer);
+        saveActiveTimer(breakTimer);
         setNotice(t.savedNotice);
       } else {
-        setNotice(t.endedNotice);
+        setActive(null);
+        saveActiveTimer(null);
+        stopAmbience();
+        setIntention('');
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => undefined);
+        }
+        if (completed) {
+          if (settings.sound) playEndSound();
+          navigator.vibrate?.([120, 60, 120]);
+          setNotice(t.savedNotice);
+        } else {
+          setNotice(t.endedNotice);
+        }
       }
       void syncNowRef.current();
     } finally {
@@ -977,7 +1030,11 @@ export default function App() {
         <section className="card focus-card">
           {active ? (
             <>
-              <p className="intention">{active.intention || t.intentionFallback}</p>
+              <p className="intention">
+                {(active.phase ?? 'focus') === 'break'
+                  ? t.breakPhaseLabel
+                  : active.intention || t.intentionFallback}
+              </p>
               <p className="timer" aria-live="off">
                 {formatClock(remaining)}
               </p>
@@ -989,25 +1046,30 @@ export default function App() {
                   t.formatDuration(elapsed),
                   t.formatDuration(active.durationSeconds),
                 )}
-                {active.status === 'paused' ? ` · ${t.pausedWord}` : ''} ·{' '}
-                {t.distractions(active.distractions)}
+                {active.status === 'paused' ? ` · ${t.pausedWord}` : ''}
+                {(active.phase ?? 'focus') === 'focus' &&
+                  ` · ${t.distractions(active.distractions)}`}
               </p>
               <div className="row">
                 <button type="button" className="primary" onClick={pauseOrResume}>
                   <AppIcon icon={active.status === 'running' ? Pause : Play} />
                   {active.status === 'running' ? t.pause : t.resume}
                 </button>
-                <button type="button" onClick={addDistraction}>
-                  <AppIcon icon={Zap} />
-                  {t.distractionButton}
-                </button>
+                {(active.phase ?? 'focus') === 'focus' && (
+                  <button type="button" onClick={addDistraction}>
+                    <AppIcon icon={Zap} />
+                    {t.distractionButton}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="danger"
                   onClick={() => finishSession(false)}
                 >
                   <AppIcon icon={Square} />
-                  {t.endButton}
+                  {(active.phase ?? 'focus') === 'break'
+                    ? t.skipBreak
+                    : t.endButton}
                 </button>
               </div>
             </>
@@ -1078,6 +1140,40 @@ export default function App() {
                   <AppIcon icon={Maximize} size={16} />
                   {t.cleanScreenLabel}
                 </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.breaksEnabled}
+                    onChange={(e) =>
+                      updateSettings({
+                        ...settings,
+                        breaksEnabled: e.target.checked,
+                      })
+                    }
+                  />{' '}
+                  <AppIcon icon={Coffee} size={16} />
+                  {t.breaksEnabled}
+                </label>
+                {settings.breaksEnabled && (
+                  <label>
+                    {t.breakDurationLabel}
+                    <select
+                      value={settings.breakMinutes}
+                      onChange={(e) =>
+                        updateSettings({
+                          ...settings,
+                          breakMinutes: Number(e.target.value),
+                        })
+                      }
+                    >
+                      {[3, 5, 10, 15].map((min) => (
+                        <option key={min} value={min}>
+                          {t.formatDuration(min * 60)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   <AppIcon icon={Waves} size={16} />
                   {t.ambienceLabel}

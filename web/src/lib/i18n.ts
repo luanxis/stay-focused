@@ -82,6 +82,12 @@ export interface Translations {
   ambienceOcean: string;
   ambienceBrown: string;
   ambienceVolume: string;
+  breaksEnabled: string;
+  breakDurationLabel: string;
+  breakPhaseLabel: string;
+  skipBreak: string;
+  breakDoneNotice: string;
+  breakSkippedNotice: string;
   startFocus: (minutes: number) => string;
   customDurationSr: string;
   customDurationPlaceholder: string;
@@ -214,6 +220,12 @@ const en: Translations = {
   ambienceOcean: 'Ocean',
   ambienceBrown: 'Brown noise',
   ambienceVolume: 'Volume',
+  breaksEnabled: 'Automatic breaks',
+  breakDurationLabel: 'Break length',
+  breakPhaseLabel: 'Break',
+  skipBreak: 'Skip break',
+  breakDoneNotice: 'Break done. Ready for the next session?',
+  breakSkippedNotice: 'Break skipped.',
   startFocus: (minutes) => `Start focus · ${minutes} min`,
   customDurationSr: 'Custom duration in minutes',
   customDurationPlaceholder: 'Custom',
@@ -361,6 +373,12 @@ const ptBR: Translations = {
   ambienceOcean: 'Oceano',
   ambienceBrown: 'Ruído marrom',
   ambienceVolume: 'Volume',
+  breaksEnabled: 'Pausas automáticas',
+  breakDurationLabel: 'Duração da pausa',
+  breakPhaseLabel: 'Pausa',
+  skipBreak: 'Pular pausa',
+  breakDoneNotice: 'Pausa concluída. Pronto para a próxima sessão?',
+  breakSkippedNotice: 'Pausa pulada.',
   startFocus: (minutes) => `Começar foco · ${minutes} min`,
   customDurationSr: 'Duração personalizada em minutos',
   customDurationPlaceholder: 'Outro',

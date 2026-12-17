@@ -13,7 +13,13 @@ export interface FocusSessionRecord {
 }
 
 export interface ActiveTimer {
+  /** Absent on timers saved before breaks existed: treated as 'focus'. */
+  phase?: 'focus' | 'break';
   durationSeconds: number;
+  /** Planned focus length, carried through a break into the next setup. */
+  focusDurationSeconds?: number;
+  /** Snapshot of the configured break length; 0/absent disables the break. */
+  breakDurationSeconds?: number;
   intention: string;
   distractions: number;
   /** Epoch ms when the current segment (running) or pause began. */
@@ -32,6 +38,8 @@ export interface Settings {
   cleanScreen: boolean;
   ambience: AmbienceKind;
   ambienceVolume: number;
+  breaksEnabled: boolean;
+  breakMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +47,8 @@ export const DEFAULT_SETTINGS: Settings = {
   cleanScreen: false,
   ambience: 'off',
   ambienceVolume: 0.5,
+  breaksEnabled: true,
+  breakMinutes: 5,
 };
 
 const SESSIONS_KEY = 'sf.sessions.v1';
