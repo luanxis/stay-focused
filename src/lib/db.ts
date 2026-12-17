@@ -25,9 +25,14 @@ export interface CredentialWithUserRow extends CredentialRow {
 }
 
 export interface SessionRow {
+  id: string | null;
   token_hash: string;
   user_id: string;
   scope: 'full' | 'recovery';
+  device_label: string | null;
+  country: string | null;
+  city: string | null;
+  auth_method: string;
   created_at: string;
   expires_at: string;
   last_seen_at: string;

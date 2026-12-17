@@ -421,7 +421,7 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         message: errorMessage(c, 'recovery.invalidOrUsed'),
       });
     }
-    await createSession(c, row.user_id, 'recovery');
+    await createSession(c, row.user_id, 'recovery', 'recovery');
     return c.json({ verified: true, scope: 'recovery' });
   })
   .post('/recovery-codes/regenerate', jsonValidator(emptySchema), async (c) => {

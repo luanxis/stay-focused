@@ -2,12 +2,15 @@ import { getCookie, setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import type { Context } from 'hono';
 import { isoAfterMs, nowIso, randomToken, sha256Hex } from './crypto';
+import { parseUserAgent } from './device';
 import { errorMessage } from './i18n';
 import type { SessionWithUserRow } from './db';
 
 export type SessionScope = 'full' | 'recovery';
+export type SessionAuthMethod = 'login' | 'recovery' | 'enroll';
 
 export interface SessionInfo {
+  sessionId: string | null;
   userId: string;
   displayName: string;
   scope: SessionScope;
@@ -34,7 +37,8 @@ export async function getSessionInfo(c: AppContext): Promise<SessionInfo | null>
 
   const tokenHash = await sha256Hex(token);
   const row = await c.env.DB.prepare(
-    `SELECT s.token_hash, s.user_id, s.scope, s.created_at, s.expires_at, s.last_seen_at,
+    `SELECT s.id, s.token_hash, s.user_id, s.scope, s.device_label, s.country, s.city,
+            s.auth_method, s.created_at, s.expires_at, s.last_seen_at,
             u.display_name
      FROM sessions s JOIN users u ON u.user_id = s.user_id
      WHERE s.token_hash = ?1`,
@@ -62,6 +66,7 @@ export async function getSessionInfo(c: AppContext): Promise<SessionInfo | null>
   }
 
   return {
+    sessionId: row.id,
     userId: row.user_id,
     displayName: row.display_name,
     scope: row.scope,
@@ -91,15 +96,32 @@ export async function createSession(
   c: AppContext,
   userId: string,
   scope: SessionScope,
+  authMethod: SessionAuthMethod = 'login',
 ): Promise<void> {
   const token = randomToken(32);
   const tokenHash = await sha256Hex(token);
   const now = nowIso();
+  const deviceLabel = parseUserAgent(c.req.header('User-Agent'));
+  const cf = (c.req.raw as { cf?: { country?: string; city?: string } }).cf;
   await c.env.DB.prepare(
-    `INSERT INTO sessions (token_hash, user_id, scope, created_at, expires_at, last_seen_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+    `INSERT INTO sessions
+       (id, token_hash, user_id, scope, device_label, country, city, auth_method,
+        created_at, expires_at, last_seen_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
   )
-    .bind(tokenHash, userId, scope, now, isoAfterMs(SESSION_MS), now)
+    .bind(
+      crypto.randomUUID(),
+      tokenHash,
+      userId,
+      scope,
+      deviceLabel,
+      cf?.country ?? null,
+      cf?.city ?? null,
+      authMethod,
+      now,
+      isoAfterMs(SESSION_MS),
+      now,
+    )
     .run();
 
   setCookie(c, SESSION_COOKIE, token, {

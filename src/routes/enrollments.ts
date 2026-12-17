@@ -55,6 +55,6 @@ export const enrollmentRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         message: errorMessage(c, 'enrollment.invalidOrExpired'),
       });
     }
-    await createSession(c, row.user_id, 'recovery');
+    await createSession(c, row.user_id, 'recovery', 'enroll');
     return c.json({ ok: true, scope: 'recovery', purpose: 'enroll' });
   });
