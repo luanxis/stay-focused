@@ -35,6 +35,17 @@ app.use('/api/*', async (c, next) => {
     if (!contentType.includes('application/json')) {
       return c.json({ error: errorMessage(c, 'server.contentTypeJson') }, 415);
     }
+    // Cheapest possible rejection for forged passkey responses: legitimate
+    // ones are 2-4 KB, so anything over 16 KB never reaches JSON/CBOR parsing.
+    if (
+      method === 'POST' &&
+      /^\/api\/auth\/(register|login)\/verify$/.test(c.req.path)
+    ) {
+      const contentLength = Number(c.req.header('Content-Length') ?? '');
+      if (Number.isFinite(contentLength) && contentLength > 16_384) {
+        return c.json({ error: errorMessage(c, 'server.payloadTooLarge') }, 413);
+      }
+    }
     const origin = c.req.header('Origin');
     if (origin && !expectedOrigins(c).includes(origin)) {
       return c.json({ error: errorMessage(c, 'server.originNotAllowed') }, 403);
