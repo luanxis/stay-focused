@@ -25,12 +25,21 @@ export interface ActiveTimer {
   createdAtEpoch: number;
 }
 
+import type { AmbienceKind } from './ambience';
+
 export interface Settings {
   sound: boolean;
   cleanScreen: boolean;
+  ambience: AmbienceKind;
+  ambienceVolume: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, cleanScreen: false };
+export const DEFAULT_SETTINGS: Settings = {
+  sound: true,
+  cleanScreen: false,
+  ambience: 'off',
+  ambienceVolume: 0.5,
+};
 
 const SESSIONS_KEY = 'sf.sessions.v1';
 const ACTIVE_KEY = 'sf.activeTimer.v1';

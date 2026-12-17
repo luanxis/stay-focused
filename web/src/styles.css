@@ -285,6 +285,21 @@ button.small {
   width: auto;
 }
 
+.settings-row select {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+
+.settings-row input[type="range"] {
+  accent-color: var(--accent);
+  width: 140px;
+}
+
 .settings-row label {
   display: inline-flex;
   align-items: center;

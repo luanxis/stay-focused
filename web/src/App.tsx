@@ -27,12 +27,19 @@ import {
   Timer,
   Trash2,
   Volume2,
+  Waves,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { AppIcon } from './components/AppIcon';
 import { ApiError, api, setApiLocale, type CredentialItem } from './lib/api';
+import {
+  pauseAmbience,
+  startAmbience,
+  stopAmbience,
+  type AmbienceKind,
+} from './lib/ambience';
 import {
   applyLocale,
   loadLocalePreference,
@@ -498,6 +505,9 @@ export default function App() {
     };
     setActive(timer);
     saveActiveTimer(timer);
+    if (settings.ambience !== 'off') {
+      startAmbience(settings.ambience, settings.ambienceVolume);
+    }
     setNotice(null);
     if (settings.cleanScreen) {
       document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -518,6 +528,11 @@ export default function App() {
         : { ...active, status: 'running', segmentStartedAtEpoch: now };
     setActive(next);
     saveActiveTimer(next);
+    if (next.status === 'paused') {
+      pauseAmbience();
+    } else if (settings.ambience !== 'off') {
+      startAmbience(settings.ambience, settings.ambienceVolume);
+    }
   }
 
   function addDistraction(): void {
@@ -554,6 +569,7 @@ export default function App() {
       persistSessions(sortSessionsDesc([record, ...sessionsRef.current]));
       setActive(null);
       saveActiveTimer(null);
+      stopAmbience();
       setIntention('');
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => undefined);
@@ -580,6 +596,10 @@ export default function App() {
   useEffect(() => {
     if (active?.status === 'running') setNowEpoch(Date.now());
   }, [active?.status]);
+
+  useEffect(() => {
+    return () => stopAmbience();
+  }, []);
 
   useEffect(() => {
     if (active?.status === 'running' && elapsedSeconds(active, nowEpoch) >= active.durationSeconds) {
@@ -1057,6 +1077,41 @@ export default function App() {
                   />{' '}
                   <AppIcon icon={Maximize} size={16} />
                   {t.cleanScreenLabel}
+                </label>
+                <label>
+                  <AppIcon icon={Waves} size={16} />
+                  {t.ambienceLabel}
+                  <select
+                    value={settings.ambience}
+                    disabled={Boolean(active)}
+                    onChange={(e) =>
+                      updateSettings({
+                        ...settings,
+                        ambience: e.target.value as AmbienceKind,
+                      })
+                    }
+                  >
+                    <option value="off">{t.ambienceOff}</option>
+                    <option value="rain">{t.ambienceRain}</option>
+                    <option value="ocean">{t.ambienceOcean}</option>
+                    <option value="brown">{t.ambienceBrown}</option>
+                  </select>
+                </label>
+                <label>
+                  {t.ambienceVolume}
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(settings.ambienceVolume * 100)}
+                    disabled={settings.ambience === 'off' || Boolean(active)}
+                    onChange={(e) =>
+                      updateSettings({
+                        ...settings,
+                        ambienceVolume: Number(e.target.value) / 100,
+                      })
+                    }
+                  />
                 </label>
               </div>
 

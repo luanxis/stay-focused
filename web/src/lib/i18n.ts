@@ -76,6 +76,12 @@ export interface Translations {
   intentionPlaceholder: string;
   soundLabel: string;
   cleanScreenLabel: string;
+  ambienceLabel: string;
+  ambienceOff: string;
+  ambienceRain: string;
+  ambienceOcean: string;
+  ambienceBrown: string;
+  ambienceVolume: string;
   startFocus: (minutes: number) => string;
   customDurationSr: string;
   customDurationPlaceholder: string;
@@ -202,6 +208,12 @@ const en: Translations = {
   intentionPlaceholder: 'E.g.: finish section 3 of the report',
   soundLabel: 'Sound when done',
   cleanScreenLabel: 'Clean screen (fullscreen)',
+  ambienceLabel: 'Focus sound',
+  ambienceOff: 'Off',
+  ambienceRain: 'Rain',
+  ambienceOcean: 'Ocean',
+  ambienceBrown: 'Brown noise',
+  ambienceVolume: 'Volume',
   startFocus: (minutes) => `Start focus · ${minutes} min`,
   customDurationSr: 'Custom duration in minutes',
   customDurationPlaceholder: 'Custom',
@@ -343,6 +355,12 @@ const ptBR: Translations = {
   intentionPlaceholder: 'Ex.: terminar a seção 3 do relatório',
   soundLabel: 'Som ao concluir',
   cleanScreenLabel: 'Tela limpa (tela cheia)',
+  ambienceLabel: 'Som de foco',
+  ambienceOff: 'Desligado',
+  ambienceRain: 'Chuva',
+  ambienceOcean: 'Oceano',
+  ambienceBrown: 'Ruído marrom',
+  ambienceVolume: 'Volume',
   startFocus: (minutes) => `Começar foco · ${minutes} min`,
   customDurationSr: 'Duração personalizada em minutos',
   customDurationPlaceholder: 'Outro',
