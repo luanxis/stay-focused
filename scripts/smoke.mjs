@@ -126,6 +126,15 @@ await check('POST without application/json -> 415', async () => {
   assert(res.status === 415, `expected 415, got ${res.status}`);
 });
 
+await check('POST oversized passkey response -> 413', async () => {
+  const res = await fetch(`${base}/api/auth/login/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify('x'.repeat(17_000)),
+  });
+  assert(res.status === 413, `expected 413, got ${res.status}`);
+});
+
 if (failures > 0) {
   console.log(`\n${failures} failure(s)`);
   process.exit(1);
