@@ -55,6 +55,10 @@ Reset the local database: delete `.wrangler/state` and run
   the same restricted session used by recovery, which can only register that
   device's own passkey before being promoted to a full session — backup codes
   are never consumed just to add a device.
+- **Sessions:** account settings list signed-in devices with a parsed device
+  label, coarse country/city, sign-in method and last activity; any session
+  can be revoked individually or all others at once. Raw IPs and full
+  User-Agent strings are never stored.
 - **Focus:** the timer runs locally (timestamp-based, tolerant to background
   tabs and offline use). Finished sessions enter a local queue and sync
   (append-only, idempotent by UUID) — computer and phone share one history.
@@ -82,7 +86,7 @@ Reset the local database: delete `.wrangler/state` and run
 src/
   index.ts          Hono app, middleware, SPA fallback, cleanup cron
   lib/              crypto, sessions/cookies, D1, validation, rate limiting, i18n
-  routes/           auth (WebAuthn + recovery), credentials, enrollments, sync
+  routes/           auth (WebAuthn + recovery), credentials, enrollments, sessions, sync
 web/src/            React PWA (local-first timer + sync queue), i18n dictionaries
 migrations/         D1 schema
 scripts/smoke.mjs   local API smoke tests
