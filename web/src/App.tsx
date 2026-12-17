@@ -1213,95 +1213,6 @@ export default function App() {
                 />
               </label>
 
-              <div className="settings-row">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.sound}
-                    onChange={(e) =>
-                      updateSettings({ ...settings, sound: e.target.checked })
-                    }
-                  />{' '}
-                  <AppIcon icon={Volume2} size={16} />
-                  {t.soundLabel}
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.cleanScreen}
-                    onChange={(e) =>
-                      updateSettings({ ...settings, cleanScreen: e.target.checked })
-                    }
-                  />{' '}
-                  <AppIcon icon={Maximize} size={16} />
-                  {t.cleanScreenLabel}
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.breaksEnabled}
-                    onChange={(e) =>
-                      updateSettings({
-                        ...settings,
-                        breaksEnabled: e.target.checked,
-                      })
-                    }
-                  />{' '}
-                  <AppIcon icon={Coffee} size={16} />
-                  {t.breaksEnabled}
-                </label>
-                {settings.breaksEnabled && (
-                  <span className="muted break-hint">
-                    {t.breaksForFocus(
-                      t.formatDuration(Math.round(effectiveMinutes * 60)),
-                      t.formatDuration(
-                        Math.min(
-                          20 * 60,
-                          Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
-                        ),
-                      ),
-                    )}
-                  </span>
-                )}
-                <label>
-                  <AppIcon icon={Waves} size={16} />
-                  {t.ambienceLabel}
-                  <select
-                    value={settings.ambience}
-                    disabled={Boolean(active)}
-                    onChange={(e) =>
-                      updateSettings({
-                        ...settings,
-                        ambience: e.target.value as AmbienceKind,
-                      })
-                    }
-                  >
-                    <option value="off">{t.ambienceOff}</option>
-                    <option value="rain">{t.ambienceRain}</option>
-                    <option value="ocean">{t.ambienceOcean}</option>
-                    <option value="brown">{t.ambienceBrown}</option>
-                  </select>
-                </label>
-                {settings.ambience !== 'off' && (
-                  <label className="volume-label">
-                    {t.ambienceVolume}
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(settings.ambienceVolume * 100)}
-                      disabled={Boolean(active)}
-                      onChange={(e) =>
-                        updateSettings({
-                          ...settings,
-                          ambienceVolume: Number(e.target.value) / 100,
-                        })
-                      }
-                    />
-                  </label>
-                )}
-              </div>
-
               <button
                 type="button"
                 className="primary big"
@@ -1624,6 +1535,90 @@ export default function App() {
                 }}
               />
             </div>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.sound}
+                onChange={(e) =>
+                  updateSettings({ ...settings, sound: e.target.checked })
+                }
+              />{' '}
+              <AppIcon icon={Volume2} size={16} />
+              {t.soundLabel}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.cleanScreen}
+                onChange={(e) =>
+                  updateSettings({ ...settings, cleanScreen: e.target.checked })
+                }
+              />{' '}
+              <AppIcon icon={Maximize} size={16} />
+              {t.cleanScreenLabel}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.breaksEnabled}
+                onChange={(e) =>
+                  updateSettings({
+                    ...settings,
+                    breaksEnabled: e.target.checked,
+                  })
+                }
+              />{' '}
+              <AppIcon icon={Coffee} size={16} />
+              {t.breaksEnabled}
+            </label>
+            {settings.breaksEnabled && (
+              <span className="muted break-hint">
+                {t.breaksForFocus(
+                  t.formatDuration(Math.round(effectiveMinutes * 60)),
+                  t.formatDuration(
+                    Math.min(
+                      20 * 60,
+                      Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
+                    ),
+                  ),
+                )}
+              </span>
+            )}
+            <label className="pref-setting">
+              <AppIcon icon={Waves} size={16} />
+              {t.ambienceLabel}
+              <select
+                value={settings.ambience}
+                onChange={(e) =>
+                  updateSettings({
+                    ...settings,
+                    ambience: e.target.value as AmbienceKind,
+                  })
+                }
+              >
+                <option value="off">{t.ambienceOff}</option>
+                <option value="rain">{t.ambienceRain}</option>
+                <option value="ocean">{t.ambienceOcean}</option>
+                <option value="brown">{t.ambienceBrown}</option>
+              </select>
+            </label>
+            {settings.ambience !== 'off' && (
+              <label className="pref-setting volume-label">
+                {t.ambienceVolume}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.ambienceVolume * 100)}
+                  onChange={(e) =>
+                    updateSettings({
+                      ...settings,
+                      ambienceVolume: Number(e.target.value) / 100,
+                    })
+                  }
+                />
+              </label>
+            )}
           </section>
         </>
       )}

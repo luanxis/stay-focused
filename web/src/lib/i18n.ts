@@ -304,7 +304,8 @@ const en: Translations = {
   regenerateCodesButton: 'Generate new codes',
   appearanceTitle: 'Appearance',
   preferencesTitle: 'Preferences on this device',
-  preferencesBody: 'Theme and language are saved on this device only and do not sync.',
+  preferencesBody:
+    'Theme, language and session options are saved on this device only and do not sync.',
 };
 
 const ptBR: Translations = {
@@ -471,7 +472,8 @@ const ptBR: Translations = {
   regenerateCodesButton: 'Gerar novos códigos',
   appearanceTitle: 'Aparência',
   preferencesTitle: 'Preferências deste aparelho',
-  preferencesBody: 'Tema e idioma ficam salvos neste aparelho e não sincronizam.',
+  preferencesBody:
+    'Tema, idioma e opções de sessão ficam salvos neste aparelho e não sincronizam.',
 };
 
 export const translations: Record<Locale, Translations> = {

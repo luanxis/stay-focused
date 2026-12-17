@@ -302,9 +302,17 @@ button.small {
   font-size: 0.92rem;
   text-align: left;
   /* Aligns with the checkbox label text (checkbox + gaps + icon). */
-  padding-left: 44px;
+  padding-left: 48px;
 }
 
+.pref-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pref-setting select,
 .settings-row select {
   font: inherit;
   font-weight: 600;
@@ -315,6 +323,7 @@ button.small {
   color: var(--text);
 }
 
+.pref-setting input[type="range"],
 .settings-row input[type="range"] {
   accent-color: var(--accent);
   flex: 1;
