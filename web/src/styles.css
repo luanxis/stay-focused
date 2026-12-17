@@ -111,6 +111,7 @@ body {
   flex-direction: column;
   gap: 6px;
   font-weight: 600;
+  text-align: left;
 }
 
 input {
@@ -300,6 +301,8 @@ button.small {
   flex-basis: 100%;
   font-size: 0.92rem;
   text-align: left;
+  /* Aligns with the checkbox label text (checkbox + gaps + icon). */
+  padding-left: 44px;
 }
 
 .settings-row select {
@@ -316,6 +319,7 @@ button.small {
   accent-color: var(--accent);
   flex: 1;
   min-width: 120px;
+  min-height: 40px;
 }
 
 .volume-label {
