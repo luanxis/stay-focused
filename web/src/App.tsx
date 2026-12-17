@@ -1188,22 +1188,24 @@ export default function App() {
                     <option value="brown">{t.ambienceBrown}</option>
                   </select>
                 </label>
-                <label>
-                  {t.ambienceVolume}
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(settings.ambienceVolume * 100)}
-                    disabled={settings.ambience === 'off' || Boolean(active)}
-                    onChange={(e) =>
-                      updateSettings({
-                        ...settings,
-                        ambienceVolume: Number(e.target.value) / 100,
-                      })
-                    }
-                  />
-                </label>
+                {settings.ambience !== 'off' && (
+                  <label className="volume-label">
+                    {t.ambienceVolume}
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(settings.ambienceVolume * 100)}
+                      disabled={Boolean(active)}
+                      onChange={(e) =>
+                        updateSettings({
+                          ...settings,
+                          ambienceVolume: Number(e.target.value) / 100,
+                        })
+                      }
+                    />
+                  </label>
+                )}
               </div>
 
               <button
