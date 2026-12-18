@@ -154,7 +154,7 @@ export interface Translations {
 }
 
 const en: Translations = {
-  brandTagline: 'Focus on one session at a time. No password, no email.',
+  brandTagline: 'One session at a time. No password, no email.',
   loading: 'Loading…',
   logout: 'Log out',
   hello: (name) => `Hello, ${name}`,
@@ -334,7 +334,7 @@ const en: Translations = {
 };
 
 const ptBR: Translations = {
-  brandTagline: 'Concentre-se em uma sessão de cada vez. Sem senha, sem email.',
+  brandTagline: 'Uma sessão de cada vez. Sem senha, sem email.',
   loading: 'Carregando…',
   logout: 'Sair',
   hello: (name) => `Olá, ${name}`,

@@ -7,6 +7,7 @@ import {
 } from '@simplewebauthn/browser';
 import {
   Check,
+  ChevronDown,
   Coffee,
   Copy,
   Eye,
@@ -1109,7 +1110,7 @@ export default function App() {
 
   if (me.status === 'anonymous') {
     return (
-      <main className="app">
+      <main className="app auth-screen">
         <header className="brand row-between auth-header">
           <div className="brand-main">
             <h1 className="brand-title">Stay Focused</h1>
@@ -1149,8 +1150,9 @@ export default function App() {
           <>
             <section className="card">
               <h2>{t.loginTitle}</h2>
-              <label className="field">
+              <label className="field autofill-field">
                 <span className="sr-only">{t.savedPasskeySr}</span>
+                <AppIcon icon={Fingerprint} size={18} className="autofill-icon" />
                 <input
                   className="autofill-input"
                   autoComplete="username webauthn"
@@ -1170,9 +1172,10 @@ export default function App() {
                   ? t.waitingPasskey
                   : t.loginButton}
               </button>
-              <details className="recovery-box">
+              <details className="recovery-box" name="auth-help">
                 <summary>
                   <AppIcon icon={ShieldAlert} size={16} /> {t.recoveryDetailsSummary}
+                  <AppIcon icon={ChevronDown} size={16} className="summary-chevron" />
                 </summary>
                 <form onSubmit={submitRecovery} className="row">
                   <input
@@ -1188,9 +1191,10 @@ export default function App() {
                   </button>
                 </form>
               </details>
-              <details className="recovery-box">
+              <details className="recovery-box" name="auth-help">
                 <summary>
                   <AppIcon icon={Smartphone} size={16} /> {t.pairingDetailsSummary}
+                  <AppIcon icon={ChevronDown} size={16} className="summary-chevron" />
                 </summary>
                 <form onSubmit={submitEnrollment} className="row">
                   <input
@@ -1249,7 +1253,7 @@ export default function App() {
 
   if (me.scope === 'recovery') {
     return (
-      <main className="app">
+      <main className="app auth-screen">
         <header className="brand row-between auth-header">
           <h1 className="brand-title">Stay Focused</h1>
           <div className="row header-controls">

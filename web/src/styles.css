@@ -59,6 +59,12 @@ body {
   justify-content: center;
 }
 
+/* Logged-out/recovery screens are vertically centered on tall viewports. */
+.app.auth-screen {
+  min-height: 100dvh;
+  justify-content: center;
+}
+
 .brand h1 {
   margin: 0;
   font-size: clamp(1.25rem, 6vw, 1.6rem);
@@ -541,9 +547,48 @@ button.small {
   cursor: pointer;
   font-weight: 600;
   color: var(--accent-strong);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  min-height: 48px;
+}
+
+.summary-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.recovery-box[open] summary .summary-chevron {
+  transform: rotate(180deg);
+}
+
+.autofill-field {
+  position: relative;
+}
+
+.autofill-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.autofill-input {
+  background: transparent;
+  border: 1px dashed var(--border);
+  padding-left: 44px;
+  min-height: 52px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.autofill-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .sync-line {
