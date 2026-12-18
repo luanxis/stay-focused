@@ -55,6 +55,7 @@ export interface Translations {
   pairingSubmit: string;
   tabFocus: string;
   tabHistory: string;
+  tabSettings: string;
   tabAccount: string;
   themeLight: string;
   themeDark: string;
@@ -235,6 +236,7 @@ const en: Translations = {
   pairingSubmit: 'Continue',
   tabFocus: 'Focus',
   tabHistory: 'History',
+  tabSettings: 'Settings',
   tabAccount: 'Account',
   themeLight: 'Light',
   themeDark: 'Dark',
@@ -438,6 +440,7 @@ const ptBR: Translations = {
   pairingSubmit: 'Continuar',
   tabFocus: 'Foco',
   tabHistory: 'Histórico',
+  tabSettings: 'Configurações',
   tabAccount: 'Conta',
   themeLight: 'Claro',
   themeDark: 'Escuro',
