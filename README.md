@@ -55,6 +55,10 @@ Reset the local database: delete `.wrangler/state` and run
   the same restricted session used by recovery, which can only register that
   device's own passkey before being promoted to a full session — backup codes
   are never consumed just to add a device.
+- **Subjects:** optionally tag a focus session with a study subject. Subjects
+  sync across devices, the label is snapshotted onto each session at sync
+  time, and History can filter and total the week by subject. Sessions
+  without a subject are grouped as general.
 - **Sessions:** account settings list signed-in devices with a parsed device
   label, coarse country/city, sign-in method and last activity; any session
   can be revoked individually or all others at once. Raw IPs and full
@@ -90,7 +94,7 @@ Reset the local database: delete `.wrangler/state` and run
 src/
   index.ts          Hono app, middleware, SPA fallback, cleanup cron
   lib/              crypto, sessions/cookies, D1, validation, rate limiting, i18n
-  routes/           auth (WebAuthn + recovery), credentials, enrollments, sessions, sync
+  routes/           auth (WebAuthn + recovery), credentials, enrollments, sessions, subjects, sync
 web/src/            React PWA (local-first timer + sync queue), i18n dictionaries
 migrations/         D1 schema
 scripts/smoke.mjs   local API smoke tests
