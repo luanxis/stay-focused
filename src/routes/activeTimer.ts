@@ -21,6 +21,8 @@ const snapshotSchema = z
     status: z.enum(['running', 'paused']),
     createdAtEpoch: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     updatedAtEpoch: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    subjectId: z.string().uuid().optional().nullable(),
+    subjectLabel: z.string().max(64).optional().nullable(),
   })
   .strict();
 

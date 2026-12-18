@@ -9,6 +9,7 @@ import { credentialRoutes } from './routes/credentials';
 import { enrollmentRoutes } from './routes/enrollments';
 import { sessionRoutes } from './routes/sessions';
 import { activeTimerRoutes } from './routes/activeTimer';
+import { subjectRoutes } from './routes/subjects';
 import { syncRoutes } from './routes/sync';
 
 const app = new Hono<{ Bindings: CloudflareBindings }>();
@@ -88,6 +89,7 @@ app.route('/api/credentials', credentialRoutes);
 app.route('/api/device-enrollments', enrollmentRoutes);
 app.route('/api/sessions', sessionRoutes);
 app.route('/api/active-timer', activeTimerRoutes);
+app.route('/api/subjects', subjectRoutes);
 app.route('/api/sync', syncRoutes);
 
 app.notFound((c) => {

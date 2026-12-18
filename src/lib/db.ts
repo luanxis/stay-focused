@@ -61,6 +61,13 @@ export interface DeviceEnrollmentRow {
   used_at: string | null;
 }
 
+export interface SubjectRow {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: string;
+}
+
 export interface FocusSessionRow {
   id: string;
   user_id: string;
@@ -72,6 +79,8 @@ export interface FocusSessionRow {
   completed: number;
   distractions: number;
   note: string;
+  subject_id: string | null;
+  subject_label: string | null;
   created_at: string;
 }
 
