@@ -27,6 +27,8 @@ export interface ActiveTimer {
   /** Segundos acumulados antes do segmento atual. */
   elapsedBeforePauseSeconds: number;
   status: 'running' | 'paused';
+  /** Last local mutation time (epoch ms); absent on legacy timers. */
+  updatedAtEpoch?: number;
   /** Epoch ms when the session started (includes pauses). */
   createdAtEpoch: number;
 }
@@ -140,6 +142,43 @@ export function resolveTheme(preference: ThemePreference): ResolvedTheme {
 
 export function applyTheme(preference: ThemePreference): void {
   document.documentElement.dataset.theme = resolveTheme(preference);
+}
+
+const DEVICE_ID_KEY = 'sf.deviceId.v1';
+const TIMER_SYNC_META_KEY = 'sf.activeTimerMeta.v1';
+
+/** Stable per-browser id used to tell own timer snapshots from other devices'. */
+export function loadOrCreateDeviceId(): string {
+  try {
+    const existing = localStorage.getItem(DEVICE_ID_KEY);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    localStorage.setItem(DEVICE_ID_KEY, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+export interface ActiveTimerSyncMeta {
+  lastServerUpdatedAt: string | null;
+  originDeviceId: string | null;
+}
+
+export function loadActiveTimerSyncMeta(): ActiveTimerSyncMeta {
+  return {
+    lastServerUpdatedAt: null,
+    originDeviceId: null,
+    ...readJson<Partial<ActiveTimerSyncMeta>>(TIMER_SYNC_META_KEY, {}),
+  };
+}
+
+export function saveActiveTimerSyncMeta(meta: ActiveTimerSyncMeta): void {
+  try {
+    localStorage.setItem(TIMER_SYNC_META_KEY, JSON.stringify(meta));
+  } catch {
+    // No persistence available: applies to this tab only.
+  }
 }
 
 export function elapsedSeconds(timer: ActiveTimer, nowEpoch: number): number {

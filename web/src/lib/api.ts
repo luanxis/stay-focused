@@ -4,7 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
-import type { FocusSessionRecord } from './storage';
+import type { ActiveTimer, FocusSessionRecord } from './storage';
 
 export interface MeResponse {
   authenticated: boolean;
@@ -171,5 +171,22 @@ export const api = {
   pullSessions: () =>
     request<{ sessions: Array<Omit<FocusSessionRecord, 'pendingSync'>> }>(
       '/api/sync/pull',
+    ),
+
+  getActiveTimer: () =>
+    request<{
+      activeTimer: ActiveTimer | null;
+      originDeviceId: string | null;
+      updatedAt: string | null;
+    }>('/api/active-timer'),
+  putActiveTimer: (originDeviceId: string, snapshot: ActiveTimer) =>
+    request<{ ok: boolean; updatedAt: string }>('/api/active-timer', {
+      method: 'PUT',
+      body: JSON.stringify({ originDeviceId, snapshot }),
+    }),
+  clearActiveTimer: (originDeviceId: string) =>
+    request<{ ok: boolean; updatedAt: string }>(
+      `/api/active-timer?origin=${encodeURIComponent(originDeviceId)}`,
+      { method: 'DELETE' },
     ),
 };

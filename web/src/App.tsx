@@ -61,10 +61,13 @@ import {
   applyTheme,
   elapsedSeconds,
   loadActiveTimer,
+  loadActiveTimerSyncMeta,
+  loadOrCreateDeviceId,
   loadSessions,
   loadSettings,
   loadThemePreference,
   saveActiveTimer,
+  saveActiveTimerSyncMeta,
   saveSessions,
   saveSettings,
   saveThemePreference,
@@ -293,6 +296,10 @@ export default function App() {
   const [sessions, setSessions] = useState<FocusSessionRecord[]>(() => loadSessions());
   const sessionsRef = useRef(sessions);
   const [active, setActive] = useState<ActiveTimer | null>(() => loadActiveTimer());
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const [deviceId] = useState(() => loadOrCreateDeviceId());
+  const syncMetaRef = useRef(loadActiveTimerSyncMeta());
   const [nowEpoch, setNowEpoch] = useState(() => Date.now());
   const [presetMinutes, setPresetMinutes] = useState(25);
   const [customMinutes, setCustomMinutes] = useState('');
@@ -328,6 +335,84 @@ export default function App() {
     setSessions(next);
     saveSessions(next);
   }, []);
+
+  function rememberSync(updatedAt: string | null, originDeviceId: string | null): void {
+    syncMetaRef.current = { lastServerUpdatedAt: updatedAt, originDeviceId };
+    saveActiveTimerSyncMeta(syncMetaRef.current);
+  }
+
+  async function syncActiveTimerNow(timer: ActiveTimer | null): Promise<void> {
+    try {
+      if (timer) {
+        const res = await api.putActiveTimer(deviceId, timer);
+        rememberSync(res.updatedAt, deviceId);
+      } else {
+        const res = await api.clearActiveTimer(deviceId);
+        rememberSync(res.updatedAt, deviceId);
+      }
+    } catch {
+      // Offline: the next transition or pull reconciles state.
+    }
+  }
+
+  async function pullRemoteTimer(): Promise<void> {
+    if (me.status !== 'authenticated' || me.scope !== 'full') return;
+    try {
+      const remote = await api.getActiveTimer();
+      const local = activeRef.current;
+      const meta = syncMetaRef.current;
+      const metaMs = meta.lastServerUpdatedAt
+        ? Date.parse(meta.lastServerUpdatedAt)
+        : 0;
+      const remoteMs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+
+      if (remote.activeTimer) {
+        if (remote.originDeviceId === deviceId) {
+          rememberSync(remote.updatedAt, remote.originDeviceId);
+          return;
+        }
+        const localUpdatedMs = local?.updatedAtEpoch ?? 0;
+        if (!local || remoteMs > Math.max(localUpdatedMs, metaMs)) {
+          const state = remote.activeTimer;
+          activeRef.current = state;
+          setActive(state);
+          saveActiveTimer(state);
+          rememberSync(remote.updatedAt, remote.originDeviceId);
+          if (state.status === 'running') {
+            if (settings.ambience !== 'off') {
+              startAmbience(settings.ambience, settings.ambienceVolume);
+            }
+          } else {
+            pauseAmbience();
+          }
+        }
+        return;
+      }
+
+      // No remote timer: a tombstone newer than our local timer means
+      // another device finished it; clear ours to match.
+      if (local && remote.updatedAt) {
+        const localUpdatedMs = local.updatedAtEpoch ?? 0;
+        if (remoteMs > localUpdatedMs && remoteMs >= metaMs) {
+          activeRef.current = null;
+          setActive(null);
+          saveActiveTimer(null);
+          stopAmbience();
+          rememberSync(remote.updatedAt, remote.originDeviceId);
+        }
+      } else if (local && meta.lastServerUpdatedAt) {
+        const localUpdatedMs = local.updatedAtEpoch ?? 0;
+        if (Date.parse(meta.lastServerUpdatedAt) > localUpdatedMs) {
+          activeRef.current = null;
+          setActive(null);
+          saveActiveTimer(null);
+          stopAmbience();
+        }
+      }
+    } catch {
+      // Offline: local timer keeps running from timestamps.
+    }
+  }
 
   const refreshMe = useCallback(async () => {
     const data = await api.getMe();
@@ -373,15 +458,33 @@ export default function App() {
 
   const syncNowRef = useRef(syncNow);
   syncNowRef.current = syncNow;
+  const pullRemoteTimerRef = useRef(pullRemoteTimer);
+  pullRemoteTimerRef.current = pullRemoteTimer;
 
   useEffect(() => {
-    if (me.status === 'authenticated' && me.scope === 'full') void syncNow();
+    if (me.status === 'authenticated' && me.scope === 'full') {
+      void pullRemoteTimer();
+      void syncNow();
+    }
   }, [me, syncNow]);
 
   useEffect(() => {
-    const onOnline = () => void syncNowRef.current();
+    const onOnline = () => {
+      void pullRemoteTimerRef.current();
+      void syncNowRef.current();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void pullRemoteTimerRef.current();
+        void syncNowRef.current();
+      }
+    };
     window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   const updateSettings = (next: Settings) => {
@@ -577,12 +680,14 @@ export default function App() {
       elapsedBeforePauseSeconds: 0,
       status: 'running',
       createdAtEpoch: Date.now(),
+      updatedAtEpoch: Date.now(),
     };
     setActive(timer);
     saveActiveTimer(timer);
     if (settings.ambience !== 'off') {
       startAmbience(settings.ambience, settings.ambienceVolume);
     }
+    void syncActiveTimerNow(timer);
     setNotice(null);
     if (settings.cleanScreen) {
       document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -599,8 +704,14 @@ export default function App() {
             status: 'paused',
             elapsedBeforePauseSeconds: elapsedSeconds(active, now),
             segmentStartedAtEpoch: now,
+            updatedAtEpoch: now,
           }
-        : { ...active, status: 'running', segmentStartedAtEpoch: now };
+        : {
+            ...active,
+            status: 'running',
+            segmentStartedAtEpoch: now,
+            updatedAtEpoch: now,
+          };
     setActive(next);
     saveActiveTimer(next);
     if (next.status === 'paused') {
@@ -608,13 +719,19 @@ export default function App() {
     } else if (settings.ambience !== 'off') {
       startAmbience(settings.ambience, settings.ambienceVolume);
     }
+    void syncActiveTimerNow(next);
   }
 
   function addDistraction(): void {
     if (!active) return;
-    const next = { ...active, distractions: active.distractions + 1 };
+    const next = {
+      ...active,
+      distractions: active.distractions + 1,
+      updatedAtEpoch: Date.now(),
+    };
     setActive(next);
     saveActiveTimer(next);
+    void syncActiveTimerNow(next);
     navigator.vibrate?.(20);
   }
 
@@ -647,6 +764,7 @@ export default function App() {
         } else {
           setNotice(t.breakSkippedNotice);
         }
+        void syncActiveTimerNow(null);
         return;
       }
       if (!completed && elapsed < 10) {
@@ -683,14 +801,17 @@ export default function App() {
           elapsedBeforePauseSeconds: 0,
           status: 'running',
           createdAtEpoch: now,
+          updatedAtEpoch: now,
         };
         setActive(breakTimer);
         saveActiveTimer(breakTimer);
+        void syncActiveTimerNow(breakTimer);
         setNotice(t.savedNotice);
       } else {
         setActive(null);
         saveActiveTimer(null);
         stopAmbience();
+        void syncActiveTimerNow(null);
         setIntention('');
         if (document.fullscreenElement) {
           void document.exitFullscreen().catch(() => undefined);
@@ -718,6 +839,15 @@ export default function App() {
   useEffect(() => {
     if (active?.status === 'running') setNowEpoch(Date.now());
   }, [active?.status]);
+
+  useEffect(() => {
+    if (!active || me.status !== 'authenticated' || me.scope !== 'full') return;
+    const id = window.setInterval(() => {
+      void syncActiveTimerNow(activeRef.current);
+    }, 30_000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.status, me]);
 
   useEffect(() => {
     return () => stopAmbience();
