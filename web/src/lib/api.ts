@@ -36,6 +36,12 @@ export interface ActiveSession {
   isCurrent: boolean;
 }
 
+export interface SubjectItem {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
 interface RegisterVerifyResult {
   verified: boolean;
   bootstrapped: boolean;
@@ -140,6 +146,19 @@ export const api = {
       method: 'DELETE',
     }),
 
+  listSubjects: () => request<{ subjects: SubjectItem[] }>('/api/subjects'),
+  createSubject: (name: string) =>
+    request<{ subject: SubjectItem }>('/api/subjects', postBody({ name })),
+  renameSubject: (id: string, name: string) =>
+    request<{ ok: boolean }>(`/api/subjects/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
+  deleteSubject: (id: string) =>
+    request<{ ok: boolean }>(`/api/subjects/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
   listSessions: () => request<{ sessions: ActiveSession[] }>('/api/sessions'),
   revokeSession: (id: string) =>
     request<{ ok: boolean }>(`/api/sessions/${encodeURIComponent(id)}`, {
@@ -165,6 +184,7 @@ export const api = {
           completed: s.completed,
           distractions: s.distractions,
           note: s.note,
+          subjectId: s.subjectId,
         })),
       }),
     }),

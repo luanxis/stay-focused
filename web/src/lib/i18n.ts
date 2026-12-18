@@ -75,6 +75,14 @@ export interface Translations {
   intentionPlaceholder: string;
   soundLabel: string;
   cleanScreenLabel: string;
+  subjectLabel: string;
+  subjectNone: string;
+  subjectAll: string;
+  newSubject: string;
+  newSubjectPlaceholder: string;
+  createSubject: string;
+  weekBySubject: string;
+  noSessionsForSubject: string;
   ambienceLabel: string;
   ambienceOff: string;
   ambienceRain: string;
@@ -225,6 +233,14 @@ const en: Translations = {
   intentionPlaceholder: 'E.g.: finish section 3 of the report',
   soundLabel: 'Sound when done',
   cleanScreenLabel: 'Clean screen (fullscreen)',
+  subjectLabel: 'Subject',
+  subjectNone: 'No subject',
+  subjectAll: 'All',
+  newSubject: 'New subject',
+  newSubjectPlaceholder: 'Subject name',
+  createSubject: 'Create',
+  weekBySubject: 'This week by subject',
+  noSessionsForSubject: 'No sessions for this subject yet.',
   ambienceLabel: 'Focus sound',
   ambienceOff: 'Off',
   ambienceRain: 'Rain',
@@ -394,6 +410,14 @@ const ptBR: Translations = {
   intentionPlaceholder: 'Ex.: terminar a seção 3 do relatório',
   soundLabel: 'Som ao concluir',
   cleanScreenLabel: 'Tela limpa (tela cheia)',
+  subjectLabel: 'Matéria',
+  subjectNone: 'Sem matéria',
+  subjectAll: 'Todas',
+  newSubject: 'Nova matéria',
+  newSubjectPlaceholder: 'Nome da matéria',
+  createSubject: 'Criar',
+  weekBySubject: 'Esta semana por matéria',
+  noSessionsForSubject: 'Nenhuma sessão desta matéria ainda.',
   ambienceLabel: 'Som de foco',
   ambienceOff: 'Desligado',
   ambienceRain: 'Chuva',

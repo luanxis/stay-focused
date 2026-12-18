@@ -8,6 +8,8 @@ export interface FocusSessionRecord {
   completed: boolean;
   distractions: number;
   note: string;
+  subjectId: string | null;
+  subjectLabel: string | null;
   /** true while not yet confirmed by the server. */
   pendingSync: boolean;
 }
@@ -29,6 +31,8 @@ export interface ActiveTimer {
   status: 'running' | 'paused';
   /** Last local mutation time (epoch ms); absent on legacy timers. */
   updatedAtEpoch?: number;
+  subjectId?: string | null;
+  subjectLabel?: string | null;
   /** Epoch ms when the session started (includes pauses). */
   createdAtEpoch: number;
 }
@@ -68,10 +72,16 @@ function readJson<T>(key: string, fallback: T): T {
 export function loadSessions(): FocusSessionRecord[] {
   const parsed = readJson<unknown>(SESSIONS_KEY, []);
   if (!Array.isArray(parsed)) return [];
-  return parsed.filter(
-    (s): s is FocusSessionRecord =>
-      typeof s === 'object' && s !== null && typeof s.id === 'string',
-  );
+  return parsed
+    .filter(
+      (s): s is FocusSessionRecord =>
+        typeof s === 'object' && s !== null && typeof s.id === 'string',
+    )
+    .map((s) => ({
+      ...s,
+      subjectId: s.subjectId ?? null,
+      subjectLabel: s.subjectLabel ?? null,
+    }));
 }
 
 export function saveSessions(sessions: FocusSessionRecord[]): void {

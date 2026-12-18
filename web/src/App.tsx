@@ -20,6 +20,7 @@ import {
   Pause,
   Pencil,
   Play,
+  Plus,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -41,6 +42,7 @@ import {
   setApiLocale,
   type ActiveSession,
   type CredentialItem,
+  type SubjectItem,
 } from './lib/api';
 import {
   pauseAmbience,
@@ -303,6 +305,11 @@ export default function App() {
   const [nowEpoch, setNowEpoch] = useState(() => Date.now());
   const [presetMinutes, setPresetMinutes] = useState(25);
   const [customMinutes, setCustomMinutes] = useState('');
+  const [subjects, setSubjects] = useState<SubjectItem[]>([]);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
+  const [newSubjectOpen, setNewSubjectOpen] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState('');
+  const [historySubjectFilter, setHistorySubjectFilter] = useState<string>('all');
   const [intention, setIntention] = useState('');
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [themePref, setThemePref] = useState<ThemePreference>(() =>
@@ -469,6 +476,23 @@ export default function App() {
   }, [me, syncNow]);
 
   useEffect(() => {
+    if (me.status !== 'authenticated' || me.scope !== 'full') return;
+    let cancelled = false;
+    api
+      .listSubjects()
+      .then((data) => {
+        if (!cancelled) setSubjects(data.subjects);
+      })
+      .catch((err) => {
+        if (!cancelled) setNotice(friendlyError(err, t));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
+
+  useEffect(() => {
     const onOnline = () => {
       void pullRemoteTimerRef.current();
       void syncNowRef.current();
@@ -602,6 +626,22 @@ export default function App() {
     }
   }
 
+  async function submitNewSubject(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    const name = newSubjectName.trim();
+    if (!name) return;
+    setNotice(null);
+    try {
+      const result = await api.createSubject(name);
+      setSubjects((prev) => [...prev, result.subject]);
+      setSelectedSubjectId(result.subject.id);
+      setNewSubjectName('');
+      setNewSubjectOpen(false);
+    } catch (err) {
+      setNotice(friendlyError(err, t));
+    }
+  }
+
   async function generateEnrollmentCode(): Promise<void> {
     setAccountError(null);
     try {
@@ -681,6 +721,10 @@ export default function App() {
       status: 'running',
       createdAtEpoch: Date.now(),
       updatedAtEpoch: Date.now(),
+      subjectId:
+        subjects.find((s) => s.id === selectedSubjectId)?.id ?? null,
+      subjectLabel:
+        subjects.find((s) => s.id === selectedSubjectId)?.name ?? null,
     };
     setActive(timer);
     saveActiveTimer(timer);
@@ -783,6 +827,8 @@ export default function App() {
         completed,
         distractions: active.distractions,
         note: '',
+        subjectId: active.subjectId ?? null,
+        subjectLabel: active.subjectLabel ?? null,
         pendingSync: true,
       };
       persistSessions(sortSessionsDesc([record, ...sessionsRef.current]));
@@ -802,6 +848,8 @@ export default function App() {
           status: 'running',
           createdAtEpoch: now,
           updatedAtEpoch: now,
+          subjectId: active.subjectId ?? null,
+          subjectLabel: active.subjectLabel ?? null,
         };
         setActive(breakTimer);
         saveActiveTimer(breakTimer);
@@ -1216,6 +1264,33 @@ export default function App() {
   const weekTotalSeconds = weekDays.reduce((sum, d) => sum + d.totalSeconds, 0);
   const weekCompleted = weekDays.reduce((sum, d) => sum + d.completed, 0);
   const weekMaxSeconds = Math.max(0, ...weekDays.map((d) => d.totalSeconds));
+  const subjectNameById = new Map(subjects.map((s) => [s.id, s.name] as const));
+  const weekBySubject = (() => {
+    const weekStart = weekDays[0]?.date;
+    if (!weekStart) return [] as Array<{ key: string; label: string; totalSeconds: number }>;
+    const totals = new Map<string, { label: string; totalSeconds: number }>();
+    for (const session of sessions) {
+      if (new Date(session.endedAt) < weekStart) continue;
+      const key = session.subjectId ?? session.subjectLabel ?? '__general__';
+      const label =
+        (session.subjectId ? subjectNameById.get(session.subjectId) : undefined) ??
+        session.subjectLabel ??
+        t.subjectNone;
+      const entry = totals.get(key) ?? { label, totalSeconds: 0 };
+      entry.totalSeconds += session.actualSeconds;
+      totals.set(key, entry);
+    }
+    return [...totals.entries()]
+      .map(([key, entry]) => ({ key, ...entry }))
+      .sort((a, b) => b.totalSeconds - a.totalSeconds);
+  })();
+  const visibleSessions = sessions.filter((s) => {
+    if (historySubjectFilter === 'all') return true;
+    if (historySubjectFilter === '__none__') {
+      return !s.subjectId && !s.subjectLabel;
+    }
+    return s.subjectId === historySubjectFilter;
+  });
   const pendingCount = sessions.filter((s) => s.pendingSync).length;
   const cleanActive = Boolean(active && settings.cleanScreen);
   const elapsed = active ? elapsedSeconds(active, nowEpoch) : 0;
@@ -1332,6 +1407,52 @@ export default function App() {
           ) : (
             <>
               <h2 className="sr-only">{t.newSessionSr}</h2>
+              <div className="presets" role="group" aria-label={t.subjectLabel}>
+                <button
+                  type="button"
+                  aria-pressed={selectedSubjectId === null}
+                  className={selectedSubjectId === null ? 'preset active' : 'preset'}
+                  onClick={() => setSelectedSubjectId(null)}
+                >
+                  {t.subjectNone}
+                </button>
+                {subjects.map((subject) => (
+                  <button
+                    key={subject.id}
+                    type="button"
+                    aria-pressed={selectedSubjectId === subject.id}
+                    className={
+                      selectedSubjectId === subject.id ? 'preset active' : 'preset'
+                    }
+                    onClick={() => setSelectedSubjectId(subject.id)}
+                  >
+                    {subject.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="preset"
+                  onClick={() => setNewSubjectOpen((open) => !open)}
+                >
+                  <AppIcon icon={Plus} size={16} />
+                  {t.newSubject}
+                </button>
+              </div>
+              {newSubjectOpen && (
+                <form className="row" onSubmit={submitNewSubject}>
+                  <input
+                    value={newSubjectName}
+                    onChange={(e) => setNewSubjectName(e.target.value)}
+                    placeholder={t.newSubjectPlaceholder}
+                    maxLength={64}
+                    autoComplete="off"
+                    required
+                  />
+                  <button type="submit" className="primary small">
+                    {t.createSubject}
+                  </button>
+                </form>
+              )}
               <div className="presets" role="group" aria-label={t.durationLabel}>
                 {[25, 50, 90].map((min) => (
                   <button
@@ -1461,16 +1582,69 @@ export default function App() {
               t.formatDuration(Math.round(weekTotalSeconds / 7)),
             )}
           </p>
+          {weekBySubject.length > 0 && (
+            <div>
+              <p>
+                <strong>{t.weekBySubject}</strong>
+              </p>
+              <ul className="subject-totals">
+                {weekBySubject.map((entry) => (
+                  <li key={entry.key}>
+                    <span>{entry.label}</span>
+                    <span>{t.formatDuration(entry.totalSeconds)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {subjects.length > 0 && (
+            <div className="presets" role="group" aria-label={t.subjectLabel}>
+              <button
+                type="button"
+                aria-pressed={historySubjectFilter === 'all'}
+                className={historySubjectFilter === 'all' ? 'preset active' : 'preset'}
+                onClick={() => setHistorySubjectFilter('all')}
+              >
+                {t.subjectAll}
+              </button>
+              <button
+                type="button"
+                aria-pressed={historySubjectFilter === '__none__'}
+                className={
+                  historySubjectFilter === '__none__' ? 'preset active' : 'preset'
+                }
+                onClick={() => setHistorySubjectFilter('__none__')}
+              >
+                {t.subjectNone}
+              </button>
+              {subjects.map((subject) => (
+                <button
+                  key={subject.id}
+                  type="button"
+                  aria-pressed={historySubjectFilter === subject.id}
+                  className={
+                    historySubjectFilter === subject.id ? 'preset active' : 'preset'
+                  }
+                  onClick={() => setHistorySubjectFilter(subject.id)}
+                >
+                  {subject.name}
+                </button>
+              ))}
+            </div>
+          )}
           {sessions.length === 0 ? (
             <p className="muted">{t.historyEmpty}</p>
+          ) : visibleSessions.length === 0 ? (
+            <p className="muted">{t.noSessionsForSubject}</p>
           ) : (
             <ul className="history-list">
-              {sessions.slice(0, 50).map((s) => (
+              {visibleSessions.slice(0, 50).map((s) => (
                 <li key={s.id}>
                   <div>
                     <strong>{s.intention || t.intentionFallback}</strong>
                     <span className="muted">
-                      {formatDateTime(s.endedAt, locale)} ·{' '}
+                      {formatDateTime(s.endedAt, locale)}
+                      {s.subjectLabel ? ` · ${s.subjectLabel}` : ''} ·{' '}
                       {t.elapsedOf(
                         t.formatDuration(s.actualSeconds),
                         t.formatDuration(s.plannedSeconds),
