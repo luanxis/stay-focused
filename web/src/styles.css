@@ -151,12 +151,20 @@ body {
     grid-column: 1 / -1;
   }
 
-  .history-stats,
+  .history-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    grid-column: 1;
+  }
+
   .history-sessions {
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+    grid-column: 2;
   }
 
 
