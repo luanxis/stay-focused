@@ -62,6 +62,10 @@ Reset the local database: delete `.wrangler/state` and run
 - **Focus:** the timer runs locally (timestamp-based, tolerant to background
   tabs and offline use). Finished sessions enter a local queue and sync
   (append-only, idempotent by UUID) — computer and phone share one history.
+- **Live timer sync:** the running timer's snapshot is shared between your
+  devices through D1 (last-write-wins by server receipt time, with a short
+  tombstone propagating finishes), so starting on one device shows the live
+  timer on the other. Sessions are still recorded only when a focus ends.
 - **Protections:** Origin allowlist + `application/json` enforcement on the
   APIs, native Cloudflare rate-limit bindings on auth endpoints, basic
   security headers. Hono's `csrf()` middleware only covers form content
