@@ -151,6 +151,26 @@ await check('DELETE /api/subjects/:id without auth -> 401', async () => {
   assert(res.status === 401, `expected 401, got ${res.status}`);
 });
 
+await check('GET /api/reviews without auth -> 401', async () => {
+  const { status } = await getJson('/api/reviews');
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
+await check('POST /api/reviews without auth -> 401', async () => {
+  const { status } = await postJson('/api/reviews', {
+    grade: 'good',
+    topic: 'smoke',
+  });
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
+await check('POST /api/reviews/:id/complete without auth -> 401', async () => {
+  const { status } = await postJson('/api/reviews/some-review-id/complete', {
+    grade: 'good',
+  });
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
 await check('POST /api/auth/login/options generates challenge', async () => {
   const { status, body } = await postJson('/api/auth/login/options');
   assert(status === 200 && typeof body.challenge === 'string', `got ${status}`);
