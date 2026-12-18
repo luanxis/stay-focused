@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1c1917" />
+    <meta name="theme-color" content="#f5f4f0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <script>
       // Apply saved theme/language before first paint (avoids light/dark flash).
       try {
@@ -13,6 +14,8 @@
           (pref !== 'light' &&
             window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', dark ? '#141210' : '#f5f4f0');
         var localePref = localStorage.getItem('sf.locale.v1');
         document.documentElement.lang =
           localePref === 'en' || localePref === 'pt-BR'

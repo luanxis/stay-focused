@@ -161,7 +161,11 @@ export function resolveTheme(preference: ThemePreference): ResolvedTheme {
 }
 
 export function applyTheme(preference: ThemePreference): void {
-  document.documentElement.dataset.theme = resolveTheme(preference);
+  const resolved = resolveTheme(preference);
+  document.documentElement.dataset.theme = resolved;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', resolved === 'dark' ? '#141210' : '#f5f4f0');
 }
 
 const DEVICE_ID_KEY = 'sf.deviceId.v1';
