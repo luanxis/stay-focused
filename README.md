@@ -63,10 +63,11 @@ Reset the local database: delete `.wrangler/state` and run
   self-rating (again/hard/good/easy). Due items surface in the Today card;
   starting one prefills subject and intention, and rating it again
   reschedules it with simplified SRS-style intervals (1–30 days).
-- **Consistency:** History shows a 26-week heatmap of daily focus and
-  current/longest streaks (a day counts with at least one completed
-  session). The Today card tracks progress toward a per-device daily goal
-  (default 60 minutes, not synced), which also drives the heatmap levels.
+- **Consistency:** History shows a current-month calendar heatmap of daily
+  focus and current/longest streaks over the full history (a day counts
+  with at least one completed session). The Today card tracks progress
+  toward a per-device daily goal (default 60 minutes, not synced), which
+  also drives the heatmap levels.
 - **Sessions:** account settings list signed-in devices with a parsed device
   label, coarse country/city, sign-in method and last activity; any session
   can be revoked individually or all others at once. Raw IPs and full
