@@ -54,31 +54,119 @@ body {
   gap: 16px;
 }
 
-/* Wider screens: use 90% of the viewport width (auth screens keep the
-   narrow centered column); focus view splits into two columns. */
-@media (min-width: 861px) {
+/* Rail/workspace wrappers are transparent on small screens so the
+   single-column layout is unchanged; they become the desktop shell. */
+.rail,
+.workspace,
+.history-stats,
+.history-sessions {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
   .app:not(.auth-screen) {
-    width: 90vw;
     max-width: none;
+    padding: 24px 28px 48px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 28px;
   }
 
-  .app.view-focus:not(.clean) {
+  .app.clean {
+    flex-direction: column;
+  }
+
+  .app.clean .workspace {
+    display: contents;
+  }
+
+  .rail {
+    flex: 0 0 264px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 24px;
+  }
+
+  .rail .brand.row-between {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rail .tabs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rail .tabs .tab {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  .workspace {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app.view-focus:not(.clean) .workspace {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.9fr);
+    grid-template-columns: minmax(420px, 680px) minmax(280px, 420px);
+    justify-content: start;
     align-items: start;
   }
 
-  .app.view-focus:not(.clean) > * {
+  .app.view-focus:not(.clean) .workspace > * {
     grid-column: 1 / -1;
     min-width: 0;
   }
 
-  .app.view-focus:not(.clean) > .focus-card {
+  .app.view-focus:not(.clean) .workspace > .focus-card {
     grid-column: 1;
   }
 
-  .app.view-focus:not(.clean) > .summary-card {
+  .app.view-focus:not(.clean) .workspace > .summary-card {
     grid-column: 2;
+  }
+
+  .history-card {
+    display: grid;
+    grid-template-columns: minmax(480px, 640px) minmax(380px, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .history-card > h2,
+  .history-card > p {
+    grid-column: 1 / -1;
+  }
+
+  .history-stats,
+  .history-sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .app.view-account:not(.clean) .workspace {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .app.view-account:not(.clean) .workspace > * {
+    min-width: 0;
+  }
+
+  .app.view-account:not(.clean) .workspace > .alert {
+    grid-column: 1 / -1;
   }
 }
 
