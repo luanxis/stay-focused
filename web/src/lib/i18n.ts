@@ -84,6 +84,14 @@ export interface Translations {
   createSubject: string;
   weekBySubject: string;
   noSessionsForSubject: string;
+  reviewsDueTitle: string;
+  scheduleReview: string;
+  reviewScheduled: string;
+  reviewAgain: string;
+  reviewHard: string;
+  reviewGood: string;
+  reviewEasy: string;
+  startReview: string;
   ambienceLabel: string;
   ambienceOff: string;
   ambienceRain: string;
@@ -245,6 +253,14 @@ const en: Translations = {
   createSubject: 'Create',
   weekBySubject: 'This week by subject',
   noSessionsForSubject: 'No sessions for this subject yet.',
+  reviewsDueTitle: 'Due for review',
+  scheduleReview: 'Schedule review',
+  reviewScheduled: 'Review scheduled',
+  reviewAgain: 'Again',
+  reviewHard: 'Hard',
+  reviewGood: 'Good',
+  reviewEasy: 'Easy',
+  startReview: 'Start review session',
   ambienceLabel: 'Focus sound',
   ambienceOff: 'Off',
   ambienceRain: 'Rain',
@@ -425,6 +441,14 @@ const ptBR: Translations = {
   createSubject: 'Criar',
   weekBySubject: 'Esta semana por matéria',
   noSessionsForSubject: 'Nenhuma sessão desta matéria ainda.',
+  reviewsDueTitle: 'Para revisar hoje',
+  scheduleReview: 'Agendar revisão',
+  reviewScheduled: 'Revisão agendada',
+  reviewAgain: 'De novo',
+  reviewHard: 'Difícil',
+  reviewGood: 'Bom',
+  reviewEasy: 'Fácil',
+  startReview: 'Iniciar sessão de revisão',
   ambienceLabel: 'Som de foco',
   ambienceOff: 'Desligado',
   ambienceRain: 'Chuva',

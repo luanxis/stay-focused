@@ -42,6 +42,21 @@ export interface SubjectItem {
   createdAt: string;
 }
 
+export type ReviewGrade = 'again' | 'hard' | 'good' | 'easy';
+
+export interface ReviewItem {
+  id: string;
+  subjectId: string | null;
+  subjectLabel: string | null;
+  topic: string;
+  dueAt: string;
+  intervalDays: number;
+  repetitions: number;
+  sourceSessionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface RegisterVerifyResult {
   verified: boolean;
   bootstrapped: boolean;
@@ -158,6 +173,18 @@ export const api = {
     request<{ ok: boolean }>(`/api/subjects/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+
+  listReviews: () => request<{ reviews: ReviewItem[] }>('/api/reviews'),
+  createReviewFromSession: (sourceSessionId: string, grade: ReviewGrade) =>
+    request<{ review: ReviewItem }>(
+      '/api/reviews',
+      postBody({ sourceSessionId, grade }),
+    ),
+  completeReview: (id: string, grade: ReviewGrade) =>
+    request<{ review: ReviewItem }>(
+      `/api/reviews/${encodeURIComponent(id)}/complete`,
+      postBody({ grade }),
+    ),
 
   listSessions: () => request<{ sessions: ActiveSession[] }>('/api/sessions'),
   revokeSession: (id: string) =>

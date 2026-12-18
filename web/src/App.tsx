@@ -8,6 +8,8 @@ import {
 import {
   Check,
   ChevronDown,
+  CalendarCheck,
+  CalendarPlus,
   Coffee,
   Copy,
   Eye,
@@ -44,6 +46,8 @@ import {
   setApiLocale,
   type ActiveSession,
   type CredentialItem,
+  type ReviewGrade,
+  type ReviewItem,
   type SubjectItem,
 } from './lib/api';
 import {
@@ -336,6 +340,8 @@ export default function App() {
   const [credentials, setCredentials] = useState<CredentialItem[]>([]);
   const [credentialsLoading, setCredentialsLoading] = useState(false);
   const [activeSessions, setActiveSessions] = useState<ActiveSession[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [schedulingSessionId, setSchedulingSessionId] = useState<string | null>(null);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -475,6 +481,8 @@ export default function App() {
       if (pending.length > 0) await api.pushSessions(pending);
       const remote = await api.pullSessions();
       persistSessions(mergeRemote(sessionsRef.current, remote.sessions));
+      const reviewData = await api.listReviews();
+      setReviews(reviewData.reviews);
       const syncedAt = Date.now();
       setLastSyncAt(syncedAt);
       saveLastSyncAt(syncedAt);
@@ -1014,6 +1022,42 @@ export default function App() {
     return t.authMethodLogin;
   }
 
+  function reviewGradeLabel(grade: ReviewGrade): string {
+    if (grade === 'again') return t.reviewAgain;
+    if (grade === 'hard') return t.reviewHard;
+    if (grade === 'easy') return t.reviewEasy;
+    return t.reviewGood;
+  }
+
+  async function scheduleReview(sessionId: string, grade: ReviewGrade): Promise<void> {
+    setNotice(null);
+    try {
+      const result = await api.createReviewFromSession(sessionId, grade);
+      setReviews((prev) => [...prev, result.review]);
+      setSchedulingSessionId(null);
+    } catch (err) {
+      setNotice(friendlyError(err, t));
+    }
+  }
+
+  async function completeReview(review: ReviewItem, grade: ReviewGrade): Promise<void> {
+    setNotice(null);
+    try {
+      const result = await api.completeReview(review.id, grade);
+      setReviews((prev) =>
+        prev.map((r) => (r.id === result.review.id ? result.review : r)),
+      );
+    } catch (err) {
+      setNotice(friendlyError(err, t));
+    }
+  }
+
+  function startReviewSession(review: ReviewItem): void {
+    setSelectedSubjectId(review.subjectId);
+    setIntention(review.topic);
+    setView('focus');
+  }
+
   async function revokeSession(session: ActiveSession): Promise<void> {
     if (!session.id) return;
     const label = session.deviceLabel ?? t.unknownDevice;
@@ -1331,6 +1375,16 @@ export default function App() {
       .map(([key, entry]) => ({ key, ...entry }))
       .sort((a, b) => b.totalSeconds - a.totalSeconds);
   })();
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+  const dueReviews = reviews.filter(
+    (r) => new Date(r.dueAt) <= endOfToday,
+  );
+  const scheduledSourceIds = new Set(
+    reviews
+      .map((r) => r.sourceSessionId)
+      .filter((id): id is string => Boolean(id)),
+  );
   const visibleSessions = sessions.filter((s) => {
     if (historySubjectFilter === 'all') return true;
     if (historySubjectFilter === '__none__') {
@@ -1599,6 +1653,54 @@ export default function App() {
               </button>
             )}
           </p>
+          {dueReviews.length > 0 && (
+            <div>
+              <p>
+                <strong>
+                  {t.reviewsDueTitle} ({dueReviews.length})
+                </strong>
+              </p>
+              <ul className="history-list">
+                {dueReviews.map((review) => (
+                  <li key={review.id}>
+                    <div>
+                      <strong>{review.topic}</strong>
+                      <span className="muted">
+                        {[
+                          review.subjectLabel,
+                          t.lastUsed(formatRelativeTime(review.dueAt, locale)),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="primary small"
+                        onClick={() => startReviewSession(review)}
+                      >
+                        <AppIcon icon={Play} size={16} />
+                        {t.startReview}
+                      </button>
+                      {(['again', 'hard', 'good', 'easy'] as ReviewGrade[]).map(
+                        (grade) => (
+                          <button
+                            key={grade}
+                            type="button"
+                            className="ghost small"
+                            onClick={() => void completeReview(review, grade)}
+                          >
+                            {reviewGradeLabel(grade)}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
@@ -1714,10 +1816,49 @@ export default function App() {
                       · {s.completed ? t.completedWord : t.partialWord}
                       {s.distractions > 0 ? ` · ${t.distractions(s.distractions)}` : ''}
                     </span>
+                    {schedulingSessionId === s.id && (
+                      <div className="row" role="group" aria-label={t.scheduleReview}>
+                        {(['again', 'hard', 'good', 'easy'] as ReviewGrade[]).map(
+                          (grade) => (
+                            <button
+                              key={grade}
+                              type="button"
+                              className="ghost small"
+                              onClick={() => void scheduleReview(s.id, grade)}
+                            >
+                              {reviewGradeLabel(grade)}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <span className={s.pendingSync ? 'badge pending' : 'badge'}>
-                    {s.pendingSync ? t.pendingBadge : t.syncedBadge}
-                  </span>
+                  <div className="row">
+                    {s.completed &&
+                      (scheduledSourceIds.has(s.id) ? (
+                        <button type="button" className="ghost small" disabled>
+                          <AppIcon icon={CalendarCheck} size={16} />
+                          {t.reviewScheduled}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ghost small"
+                          aria-label={t.scheduleReview}
+                          title={t.scheduleReview}
+                          onClick={() =>
+                            setSchedulingSessionId((current) =>
+                              current === s.id ? null : s.id,
+                            )
+                          }
+                        >
+                          <AppIcon icon={CalendarPlus} size={16} />
+                        </button>
+                      ))}
+                    <span className={s.pendingSync ? 'badge pending' : 'badge'}>
+                      {s.pendingSync ? t.pendingBadge : t.syncedBadge}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>
