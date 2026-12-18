@@ -526,7 +526,9 @@ button.small {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: 100%;
   max-width: 448px;
+  align-self: center;
 }
 
 .month-weekdays {
@@ -609,6 +611,7 @@ button.small {
   align-items: center;
   gap: 4px;
   font-size: 0.82rem;
+  align-self: center;
 }
 
 .subject-totals {
