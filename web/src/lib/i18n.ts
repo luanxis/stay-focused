@@ -117,6 +117,9 @@ export interface Translations {
   historyTitle: string;
   historyToday: (duration: string, count: number) => string;
   weeklySummary: (total: string, completed: number, average: string) => string;
+  paginationPrevious: string;
+  paginationNext: string;
+  paginationPage: (current: number, total: number) => string;
   consistencyTitle: string;
   currentStreak: (days: number) => string;
   longestStreak: (days: number) => string;
@@ -308,6 +311,9 @@ const en: Translations = {
     `Today: ${duration} across ${count} ${count === 1 ? 'session' : 'sessions'}`,
   weeklySummary: (total, completed, average) =>
     `${total} this week · ${completed} completed · ${average}/day on average`,
+  paginationPrevious: 'Previous',
+  paginationNext: 'Next',
+  paginationPage: (current, total) => `Page ${current} of ${total}`,
   consistencyTitle: 'Consistency',
   currentStreak: (days) =>
     `Current streak: ${days} ${days === 1 ? 'day' : 'days'}`,
@@ -508,6 +514,9 @@ const ptBR: Translations = {
     `Hoje: ${duration} em ${count} ${count === 1 ? 'sessão' : 'sessões'}`,
   weeklySummary: (total, completed, average) =>
     `${total} nesta semana · ${completed} concluídas · média de ${average}/dia`,
+  paginationPrevious: 'Anterior',
+  paginationNext: 'Próxima',
+  paginationPage: (current, total) => `Página ${current} de ${total}`,
   consistencyTitle: 'Consistência',
   currentStreak: (days) =>
     `Sequência atual: ${days} ${days === 1 ? 'dia' : 'dias'}`,
