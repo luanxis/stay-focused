@@ -321,6 +321,7 @@ export default function App() {
   const [newSubjectOpen, setNewSubjectOpen] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [historySubjectFilter, setHistorySubjectFilter] = useState<string>('all');
+  const [historyPage, setHistoryPage] = useState(1);
   const [intention, setIntention] = useState('');
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [themePref, setThemePref] = useState<ThemePreference>(() =>
@@ -1408,6 +1409,11 @@ export default function App() {
     }
     return s.subjectId === historySubjectFilter;
   });
+  const pageSize = 10;
+  const maxHistoryPage = Math.max(1, Math.ceil(visibleSessions.length / pageSize));
+  const safePage = Math.min(historyPage, maxHistoryPage);
+  const pageStart = (safePage - 1) * pageSize;
+  const pageSessions = visibleSessions.slice(pageStart, pageStart + pageSize);
   const pendingCount = sessions.filter((s) => s.pendingSync).length;
   const cleanActive = Boolean(active && settings.cleanScreen);
   const elapsed = active ? elapsedSeconds(active, nowEpoch) : 0;
@@ -1866,7 +1872,10 @@ export default function App() {
                 type="button"
                 aria-pressed={historySubjectFilter === 'all'}
                 className={historySubjectFilter === 'all' ? 'preset active' : 'preset'}
-                onClick={() => setHistorySubjectFilter('all')}
+                onClick={() => {
+                  setHistorySubjectFilter('all');
+                  setHistoryPage(1);
+                }}
               >
                 {t.subjectAll}
               </button>
@@ -1876,7 +1885,10 @@ export default function App() {
                 className={
                   historySubjectFilter === '__none__' ? 'preset active' : 'preset'
                 }
-                onClick={() => setHistorySubjectFilter('__none__')}
+                onClick={() => {
+                  setHistorySubjectFilter('__none__');
+                  setHistoryPage(1);
+                }}
               >
                 {t.subjectNone}
               </button>
@@ -1888,7 +1900,10 @@ export default function App() {
                   className={
                     historySubjectFilter === subject.id ? 'preset active' : 'preset'
                   }
-                  onClick={() => setHistorySubjectFilter(subject.id)}
+                  onClick={() => {
+                    setHistorySubjectFilter(subject.id);
+                    setHistoryPage(1);
+                  }}
                 >
                   {subject.name}
                 </button>
@@ -1901,7 +1916,7 @@ export default function App() {
             <p className="muted">{t.noSessionsForSubject}</p>
           ) : (
             <ul className="history-list">
-              {visibleSessions.slice(0, 50).map((s) => (
+              {pageSessions.map((s) => (
                 <li key={s.id}>
                   <div>
                     <strong>{s.intention || t.intentionFallback}</strong>
@@ -1961,6 +1976,29 @@ export default function App() {
                 </li>
               ))}
             </ul>
+          )}
+          {visibleSessions.length > pageSize && (
+            <div className="pagination">
+              <button
+                type="button"
+                className="ghost small"
+                disabled={safePage <= 1}
+                onClick={() => setHistoryPage((current) => Math.max(1, current - 1))}
+              >
+                {t.paginationPrevious}
+              </button>
+              <span className="muted">
+                {t.paginationPage(safePage, maxHistoryPage)}
+              </span>
+              <button
+                type="button"
+                className="ghost small"
+                disabled={safePage >= maxHistoryPage}
+                onClick={() => setHistoryPage((current) => Math.min(maxHistoryPage, current + 1))}
+              >
+                {t.paginationNext}
+              </button>
+            </div>
           )}
           </div>
         </section>
