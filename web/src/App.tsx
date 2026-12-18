@@ -14,6 +14,7 @@ import {
   Copy,
   Eye,
   Fingerprint,
+  Flame,
   History,
   KeyRound,
   LogOut,
@@ -31,6 +32,7 @@ import {
   Smartphone,
   Square,
   Sun,
+  Target,
   Timer,
   Trash2,
   Volume2,
@@ -56,6 +58,13 @@ import {
   stopAmbience,
   type AmbienceKind,
 } from './lib/ambience';
+import {
+  buildHeatmapDays,
+  computeStreaks,
+  goalProgress,
+  heatLevel,
+  localDayKey,
+} from './lib/consistency';
 import { acquireWakeLock, releaseWakeLock } from './lib/wakeLock';
 import {
   applyLocale,
@@ -125,13 +134,6 @@ function formatClock(totalSeconds: number): string {
   const mm = String(m).padStart(2, '0');
   const ss = String(sec).padStart(2, '0');
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
-function localDayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 function formatDateTime(iso: string, locale: string): string {
@@ -1375,6 +1377,10 @@ export default function App() {
       .map(([key, entry]) => ({ key, ...entry }))
       .sort((a, b) => b.totalSeconds - a.totalSeconds);
   })();
+  const heatmapDays = buildHeatmapDays(sessions);
+  const heatmapWeeks = Math.round(heatmapDays.length / 7);
+  const streaks = computeStreaks(heatmapDays);
+  const todayGoal = goalProgress(todaySeconds, settings.dailyGoalMinutes);
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
   const dueReviews = reviews.filter(
@@ -1634,6 +1640,29 @@ export default function App() {
               todaySessions.filter((s) => s.completed).length,
             )}
           </p>
+          <div className="goal-progress">
+            <div
+              className="goal-progress-track"
+              role="progressbar"
+              aria-label={t.dailyGoalLabel}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={todayGoal.percent}
+            >
+              <div
+                className="goal-progress-fill"
+                style={{ width: `${todayGoal.percent}%` }}
+              />
+            </div>
+            <p className="muted">
+              {todayGoal.met
+                ? t.dailyGoalMet
+                : t.dailyGoalProgress(
+                    t.formatDuration(todaySeconds),
+                    t.formatDuration(settings.dailyGoalMinutes * 60),
+                  )}
+            </p>
+          </div>
           <p className="muted sync-line">
             <AppIcon icon={RefreshCw} size={16} className={syncing ? 'spin' : undefined} />
             {syncing
@@ -1746,6 +1775,47 @@ export default function App() {
               t.formatDuration(Math.round(weekTotalSeconds / 7)),
             )}
           </p>
+          <div className="consistency">
+            <p>
+              <strong className="streak-line">
+                <AppIcon icon={Flame} size={16} />
+                {t.currentStreak(streaks.current)} ·{' '}
+                {t.longestStreak(streaks.longest)}
+              </strong>
+            </p>
+            <p className="muted">
+              {t.heatmapSummary(streaks.activeDays, heatmapWeeks)}
+            </p>
+            <div className="heatmap-wrap">
+              <div
+                className="heatmap"
+                role="img"
+                aria-label={t.heatmapSummary(streaks.activeDays, heatmapWeeks)}
+              >
+                {heatmapDays.map((day) =>
+                  day.isFuture ? (
+                    <span key={day.key} className="heat heat-future" aria-hidden="true" />
+                  ) : (
+                    <span
+                      key={day.key}
+                      className={`heat heat-${heatLevel(day.totalSeconds, settings.dailyGoalMinutes)}${
+                        day.isToday ? ' heat-today' : ''
+                      }`}
+                      aria-hidden="true"
+                      title={`${formatDateTime(day.date.toISOString(), locale)} · ${t.formatDuration(day.totalSeconds)}`}
+                    />
+                  ),
+                )}
+              </div>
+            </div>
+            <div className="heatmap-legend muted" aria-hidden="true">
+              <span>{t.heatmapLess}</span>
+              {[0, 1, 2, 3, 4].map((level) => (
+                <span key={level} className={`heat heat-${level}`} />
+              ))}
+              <span>{t.heatmapMore}</span>
+            </div>
+          </div>
           {weekBySubject.length > 0 && (
             <div>
               <p>
@@ -2115,6 +2185,28 @@ export default function App() {
                   system: t.languageSystem,
                 }}
               />
+            </div>
+            <div className="pref-row">
+              <span>{t.dailyGoalLabel}</span>
+              <label className="pref-setting">
+                <AppIcon icon={Target} size={16} />
+                <select
+                  value={settings.dailyGoalMinutes}
+                  aria-label={t.dailyGoalLabel}
+                  onChange={(e) =>
+                    updateSettings({
+                      ...settings,
+                      dailyGoalMinutes: Number(e.target.value),
+                    })
+                  }
+                >
+                  {[30, 60, 120, 180].map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {t.formatDuration(minutes * 60)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
             <label className="pref-setting">
               <input

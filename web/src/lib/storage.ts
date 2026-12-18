@@ -46,6 +46,7 @@ export interface Settings {
   ambienceVolume: number;
   breaksEnabled: boolean;
   keepScreenAwake: boolean;
+  dailyGoalMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambienceVolume: 0.5,
   breaksEnabled: true,
   keepScreenAwake: false,
+  dailyGoalMinutes: 60,
 };
 
 const SESSIONS_KEY = 'sf.sessions.v1';
@@ -118,7 +120,13 @@ export function loadSettings(): Settings {
     breakMinutes?: number;
   };
   void _legacyBreakMinutes;
-  return { ...DEFAULT_SETTINGS, ...rest };
+  const merged = { ...DEFAULT_SETTINGS, ...rest };
+  const goal = merged.dailyGoalMinutes;
+  merged.dailyGoalMinutes =
+    typeof goal === 'number' && Number.isFinite(goal)
+      ? Math.min(1440, Math.max(5, Math.round(goal)))
+      : DEFAULT_SETTINGS.dailyGoalMinutes;
+  return merged;
 }
 
 export function saveSettings(settings: Settings): void {

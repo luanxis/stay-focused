@@ -117,6 +117,15 @@ export interface Translations {
   historyTitle: string;
   historyToday: (duration: string, count: number) => string;
   weeklySummary: (total: string, completed: number, average: string) => string;
+  consistencyTitle: string;
+  currentStreak: (days: number) => string;
+  longestStreak: (days: number) => string;
+  dailyGoalLabel: string;
+  dailyGoalProgress: (done: string, goal: string) => string;
+  dailyGoalMet: string;
+  heatmapLess: string;
+  heatmapMore: string;
+  heatmapSummary: (activeDays: number, weeks: number) => string;
   historyEmpty: string;
   completedWord: string;
   partialWord: string;
@@ -299,6 +308,18 @@ const en: Translations = {
     `Today: ${duration} across ${count} ${count === 1 ? 'session' : 'sessions'}`,
   weeklySummary: (total, completed, average) =>
     `${total} this week · ${completed} completed · ${average}/day on average`,
+  consistencyTitle: 'Consistency',
+  currentStreak: (days) =>
+    `Current streak: ${days} ${days === 1 ? 'day' : 'days'}`,
+  longestStreak: (days) =>
+    `Longest streak: ${days} ${days === 1 ? 'day' : 'days'}`,
+  dailyGoalLabel: 'Daily goal',
+  dailyGoalProgress: (done, goal) => `${done} of ${goal} goal`,
+  dailyGoalMet: 'Daily goal reached',
+  heatmapLess: 'Less',
+  heatmapMore: 'More',
+  heatmapSummary: (activeDays, weeks) =>
+    `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in the last ${weeks} weeks`,
   historyEmpty: 'No sessions yet. Your first session will appear here.',
   completedWord: 'completed',
   partialWord: 'partial',
@@ -487,6 +508,18 @@ const ptBR: Translations = {
     `Hoje: ${duration} em ${count} ${count === 1 ? 'sessão' : 'sessões'}`,
   weeklySummary: (total, completed, average) =>
     `${total} nesta semana · ${completed} concluídas · média de ${average}/dia`,
+  consistencyTitle: 'Consistência',
+  currentStreak: (days) =>
+    `Sequência atual: ${days} ${days === 1 ? 'dia' : 'dias'}`,
+  longestStreak: (days) =>
+    `Maior sequência: ${days} ${days === 1 ? 'dia' : 'dias'}`,
+  dailyGoalLabel: 'Meta diária',
+  dailyGoalProgress: (done, goal) => `${done} de ${goal} de meta`,
+  dailyGoalMet: 'Meta diária atingida',
+  heatmapLess: 'Menos',
+  heatmapMore: 'Mais',
+  heatmapSummary: (activeDays, weeks) =>
+    `${activeDays} ${activeDays === 1 ? 'dia ativo' : 'dias ativos'} nas últimas ${weeks} semanas`,
   historyEmpty: 'Nenhuma sessão ainda. Sua primeira sessão aparece aqui.',
   completedWord: 'concluída',
   partialWord: 'parcial',

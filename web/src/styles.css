@@ -489,6 +489,91 @@ button.small {
   white-space: nowrap;
 }
 
+.goal-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goal-progress-track {
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.goal-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.consistency {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.streak-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.heatmap-wrap {
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+
+.heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 10px);
+  grid-auto-flow: column;
+  gap: 3px;
+  width: max-content;
+}
+
+.heat {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.heat-1 {
+  background: color-mix(in srgb, var(--text) 25%, var(--card));
+}
+
+.heat-2 {
+  background: color-mix(in srgb, var(--text) 45%, var(--card));
+}
+
+.heat-3 {
+  background: color-mix(in srgb, var(--text) 70%, var(--card));
+}
+
+.heat-4 {
+  background: var(--accent);
+}
+
+.heat-future {
+  background: transparent;
+}
+
+.heat-today {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
 .subject-totals {
   list-style: none;
   margin: 0;
