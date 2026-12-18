@@ -2006,6 +2006,7 @@ export default function App() {
 
       {!cleanActive && view === 'account' && (
         <>
+          <div className="account-column">
           <section className="card">
             <h2>{t.accountTitle}</h2>
             <p className="muted">{t.accountIntro(me.displayName)}</p>
@@ -2020,47 +2021,6 @@ export default function App() {
             </button>
             <p className="muted">{t.addPasskeyHint}</p>
           </section>
-
-          {accountError && (
-            <p className="alert error" role="alert">
-              {accountError}
-            </p>
-          )}
-
-          <section className="card">
-            <h2 className="heading-icon">
-              <AppIcon icon={MonitorSmartphone} size={20} /> {t.addDeviceTitle}
-            </h2>
-            <p className="muted">{t.addDeviceBody}</p>
-            {enrollmentCode ? (
-              <>
-                <p className="device-code">{enrollmentCode.code}</p>
-                <p className="muted">
-                  {t.deviceCodeExpires(
-                    formatDateTime(enrollmentCode.expiresAt, locale),
-                  )}
-                </p>
-                <div>
-                  <button
-                    type="button"
-                    className="ghost"
-                    onClick={() => setEnrollmentCode(null)}
-                  >
-                    <AppIcon icon={X} />
-                    {t.closeButton}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div>
-                <button type="button" onClick={() => void generateEnrollmentCode()}>
-                  <AppIcon icon={KeyRound} />
-                  {t.generateDeviceCode}
-                </button>
-              </div>
-            )}
-          </section>
-
           <section className="card">
             <h2>{t.credentialsTitle}</h2>
             {credentialsLoading ? (
@@ -2140,7 +2100,54 @@ export default function App() {
               </ul>
             )}
           </section>
-
+          <section className="card">
+            <h2>{t.backupCodesTitle}</h2>
+            <p className="muted">{t.backupCodesBody}</p>
+            <button type="button" onClick={() => void regenerateCodes()}>
+              <AppIcon icon={RefreshCw} />
+              {t.regenerateCodesButton}
+            </button>
+          </section>
+          </div>
+          {accountError && (
+            <p className="alert error" role="alert">
+              {accountError}
+            </p>
+          )}
+          <div className="account-column">
+          <section className="card">
+            <h2 className="heading-icon">
+              <AppIcon icon={MonitorSmartphone} size={20} /> {t.addDeviceTitle}
+            </h2>
+            <p className="muted">{t.addDeviceBody}</p>
+            {enrollmentCode ? (
+              <>
+                <p className="device-code">{enrollmentCode.code}</p>
+                <p className="muted">
+                  {t.deviceCodeExpires(
+                    formatDateTime(enrollmentCode.expiresAt, locale),
+                  )}
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setEnrollmentCode(null)}
+                  >
+                    <AppIcon icon={X} />
+                    {t.closeButton}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div>
+                <button type="button" onClick={() => void generateEnrollmentCode()}>
+                  <AppIcon icon={KeyRound} />
+                  {t.generateDeviceCode}
+                </button>
+              </div>
+            )}
+          </section>
           <section className="card">
             <h2 className="heading-icon">
               <AppIcon icon={MonitorSmartphone} size={20} /> {t.sessionsTitle}
@@ -2213,16 +2220,6 @@ export default function App() {
               </>
             )}
           </section>
-
-          <section className="card">
-            <h2>{t.backupCodesTitle}</h2>
-            <p className="muted">{t.backupCodesBody}</p>
-            <button type="button" onClick={() => void regenerateCodes()}>
-              <AppIcon icon={RefreshCw} />
-              {t.regenerateCodesButton}
-            </button>
-          </section>
-
           <section className="card">
             <h2>{t.preferencesTitle}</h2>
             <p className="muted">{t.preferencesBody}</p>
@@ -2378,8 +2375,10 @@ export default function App() {
               </label>
             )}
           </section>
+          </div>
         </>
       )}
+
       </div>
     </main>
   );

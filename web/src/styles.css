@@ -59,7 +59,8 @@ body {
 .rail,
 .workspace,
 .history-stats,
-.history-sessions {
+.history-sessions,
+.account-column {
   display: contents;
 }
 
@@ -175,6 +176,13 @@ body {
   }
 
   .app.view-account:not(.clean) .workspace > * {
+    min-width: 0;
+  }
+
+  .account-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     min-width: 0;
   }
 
