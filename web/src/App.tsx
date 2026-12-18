@@ -1345,6 +1345,8 @@ export default function App() {
   const progress = active
     ? Math.min(100, (elapsed / active.durationSeconds) * 100)
     : 0;
+  const ringCircumference = 754;
+  const ringOffset = ringCircumference * (1 - progress / 100);
 
   return (
     <main className={`app ${cleanActive ? 'clean' : ''}`}>
@@ -1413,11 +1415,24 @@ export default function App() {
                   ? t.breakPhaseLabel
                   : active.intention || t.intentionFallback}
               </p>
-              <p className="timer" aria-live="off">
-                {formatClock(remaining)}
-              </p>
-              <div className="progress-track" aria-hidden="true">
-                <div className="progress-fill" style={{ width: `${progress}%` }} />
+              <div className="timer-ring-wrap">
+                <svg className="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+                  <circle className="timer-ring-track" cx="130" cy="130" r="120" />
+                  <circle
+                    className={
+                      active.status === 'paused'
+                        ? 'timer-progress paused'
+                        : 'timer-progress'
+                    }
+                    cx="130"
+                    cy="130"
+                    r="120"
+                    style={{ strokeDashoffset: ringOffset }}
+                  />
+                </svg>
+                <p className="timer" aria-live="off">
+                  {formatClock(remaining)}
+                </p>
               </div>
               <p className="muted meta">
                 {t.elapsedOf(

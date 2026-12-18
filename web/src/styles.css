@@ -384,18 +384,49 @@ button.small {
   line-height: 1.05;
 }
 
-.progress-track {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--border);
-  overflow: hidden;
+.timer-ring-wrap {
+  position: relative;
+  width: min(280px, 72vw);
+  aspect-ratio: 1;
+  margin: 0 auto;
 }
 
-.progress-fill {
+.timer-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  background: var(--accent);
-  border-radius: inherit;
-  transition: width 0.25s linear;
+  transform: rotate(-90deg);
+}
+
+.timer-ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+
+.timer-ring-track {
+  stroke: var(--border);
+}
+
+.timer-progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 754;
+  transition: stroke-dashoffset 0.3s linear;
+}
+
+.timer-progress.paused {
+  opacity: 0.55;
+}
+
+.timer-ring-wrap .timer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: clamp(2.8rem, 13vw, 4.6rem);
 }
 
 .meta {
@@ -611,6 +642,10 @@ button.small {
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
+  }
+
+  .timer-progress {
+    transition: none;
   }
 }
 
