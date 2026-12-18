@@ -125,7 +125,7 @@ export interface Translations {
   dailyGoalMet: string;
   heatmapLess: string;
   heatmapMore: string;
-  heatmapSummary: (activeDays: number, weeks: number) => string;
+  monthSummary: (activeDays: number, monthLabel: string) => string;
   historyEmpty: string;
   completedWord: string;
   partialWord: string;
@@ -318,8 +318,8 @@ const en: Translations = {
   dailyGoalMet: 'Daily goal reached',
   heatmapLess: 'Less',
   heatmapMore: 'More',
-  heatmapSummary: (activeDays, weeks) =>
-    `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in the last ${weeks} weeks`,
+  monthSummary: (activeDays, monthLabel) =>
+    `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in ${monthLabel}`,
   historyEmpty: 'No sessions yet. Your first session will appear here.',
   completedWord: 'completed',
   partialWord: 'partial',
@@ -518,8 +518,8 @@ const ptBR: Translations = {
   dailyGoalMet: 'Meta diária atingida',
   heatmapLess: 'Menos',
   heatmapMore: 'Mais',
-  heatmapSummary: (activeDays, weeks) =>
-    `${activeDays} ${activeDays === 1 ? 'dia ativo' : 'dias ativos'} nas últimas ${weeks} semanas`,
+  monthSummary: (activeDays, monthLabel) =>
+    `${activeDays} ${activeDays === 1 ? 'dia ativo' : 'dias ativos'} em ${monthLabel}`,
   historyEmpty: 'Nenhuma sessão ainda. Sua primeira sessão aparece aqui.',
   completedWord: 'concluída',
   partialWord: 'parcial',

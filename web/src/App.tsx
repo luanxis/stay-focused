@@ -59,8 +59,8 @@ import {
   type AmbienceKind,
 } from './lib/ambience';
 import {
-  buildHeatmapDays,
-  computeStreaks,
+  buildMonthDays,
+  computeStreaksFromSessions,
   goalProgress,
   heatLevel,
   localDayKey,
@@ -1377,9 +1377,19 @@ export default function App() {
       .map(([key, entry]) => ({ key, ...entry }))
       .sort((a, b) => b.totalSeconds - a.totalSeconds);
   })();
-  const heatmapDays = buildHeatmapDays(sessions);
-  const heatmapWeeks = Math.round(heatmapDays.length / 7);
-  const streaks = computeStreaks(heatmapDays);
+  const monthDays = buildMonthDays(sessions);
+  const streaks = computeStreaksFromSessions(sessions);
+  const monthActiveDays = monthDays.filter((day) => day.completed > 0).length;
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+  }).format(monthDays[0]?.date ?? new Date());
+  const monthOffset = monthDays[0]?.date.getDay() ?? 0;
+  const weekDayLabels = Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
+      new Date(2023, 0, 1 + index),
+    ),
+  );
   const todayGoal = goalProgress(todaySeconds, settings.dailyGoalMinutes);
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
@@ -1783,29 +1793,40 @@ export default function App() {
                 {t.longestStreak(streaks.longest)}
               </strong>
             </p>
-            <p className="muted">
-              {t.heatmapSummary(streaks.activeDays, heatmapWeeks)}
+            <p>
+              <strong>
+                {monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}
+              </strong>{' '}
+              <span className="muted">
+                · {t.monthSummary(monthActiveDays, monthLabel)}
+              </span>
             </p>
-            <div className="heatmap-wrap">
-              <div
-                className="heatmap"
-                role="img"
-                aria-label={t.heatmapSummary(streaks.activeDays, heatmapWeeks)}
-              >
-                {heatmapDays.map((day) =>
-                  day.isFuture ? (
-                    <span key={day.key} className="heat heat-future" aria-hidden="true" />
-                  ) : (
-                    <span
-                      key={day.key}
-                      className={`heat heat-${heatLevel(day.totalSeconds, settings.dailyGoalMinutes)}${
-                        day.isToday ? ' heat-today' : ''
-                      }`}
-                      aria-hidden="true"
-                      title={`${formatDateTime(day.date.toISOString(), locale)} · ${t.formatDuration(day.totalSeconds)}`}
-                    />
-                  ),
-                )}
+            <div
+              className="month-calendar"
+              role="img"
+              aria-label={t.monthSummary(monthActiveDays, monthLabel)}
+            >
+              <div className="month-weekdays" aria-hidden="true">
+                {weekDayLabels.map((label, index) => (
+                  <span key={index}>{label}</span>
+                ))}
+              </div>
+              <div className="month-grid">
+                {Array.from({ length: monthOffset }, (_, index) => (
+                  <span key={`blank-${index}`} className="month-day month-day-blank" />
+                ))}
+                {monthDays.map((day) => (
+                  <span
+                    key={day.key}
+                    className={`month-day heat-${heatLevel(day.totalSeconds, settings.dailyGoalMinutes)}${
+                      day.isToday ? ' heat-today' : ''
+                    }${day.isFuture ? ' month-day-future' : ''}`}
+                    aria-hidden="true"
+                    title={`${formatDateTime(day.date.toISOString(), locale)} · ${t.formatDuration(day.totalSeconds)}`}
+                  >
+                    <span className="month-day-number">{day.date.getDate()}</span>
+                  </span>
+                ))}
               </div>
             </div>
             <div className="heatmap-legend muted" aria-hidden="true">

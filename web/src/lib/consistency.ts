@@ -9,7 +9,12 @@ export function localDayKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export interface DayFocus {
+function parseDayKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export interface MonthDay {
   key: string;
   date: Date;
   totalSeconds: number;
@@ -40,7 +45,9 @@ function dailyTotals(
 ): Map<string, DayTotals> {
   const totals = new Map<string, DayTotals>();
   for (const session of sessions) {
-    const key = localDayKey(new Date(session.endedAt));
+    const ended = new Date(session.endedAt);
+    if (Number.isNaN(ended.getTime())) continue;
+    const key = localDayKey(ended);
     const entry = totals.get(key) ?? { totalSeconds: 0, completed: 0 };
     entry.totalSeconds += session.actualSeconds;
     if (session.completed) entry.completed += 1;
@@ -49,71 +56,76 @@ function dailyTotals(
   return totals;
 }
 
-/**
- * Trailing `weeks` calendar weeks (Sunday-aligned columns, like a GitHub
- * contribution graph), ending with the current week. Days after `now` are
- * included as future placeholders so the grid stays rectangular.
- */
-export function buildHeatmapDays(
+/** Every day of the local calendar month containing `now`. */
+export function buildMonthDays(
   sessions: readonly FocusSessionRecord[],
   now: Date = new Date(),
-  weeks = 26,
-): DayFocus[] {
+): MonthDay[] {
   const totals = dailyTotals(sessions);
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const todayKey = localDayKey(today);
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const todayKey = localDayKey(now);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const start = new Date(today);
-  start.setDate(today.getDate() - today.getDay() - (weeks - 1) * 7);
-
-  const days: DayFocus[] = [];
-  for (let i = 0; i < weeks * 7; i += 1) {
-    const date = new Date(start);
-    date.setDate(start.getDate() + i);
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const date = new Date(year, month, index + 1);
     const key = localDayKey(date);
     const entry = totals.get(key);
-    days.push({
+    return {
       key,
       date,
       totalSeconds: entry?.totalSeconds ?? 0,
       completed: entry?.completed ?? 0,
       isToday: key === todayKey,
       isFuture: key > todayKey,
-    });
-  }
-  return days;
+    };
+  });
 }
 
 /**
- * A streak day needs at least one completed session. The current streak is
- * not broken by a today with no completion yet: it counts through yesterday.
+ * Streaks over the full session history (not just the displayed month, so a
+ * streak survives month boundaries). A streak day needs at least one
+ * completed session; the current streak is not broken by a today with no
+ * completion yet — it counts through yesterday.
  */
-export function computeStreaks(days: readonly DayFocus[]): Streaks {
-  let longest = 0;
-  let run = 0;
-  let activeDays = 0;
-  for (const day of days) {
-    if (day.completed > 0) {
-      activeDays += 1;
-      run += 1;
-      if (run > longest) longest = run;
-    } else {
-      run = 0;
-    }
+export function computeStreaksFromSessions(
+  sessions: readonly FocusSessionRecord[],
+  now: Date = new Date(),
+): Streaks {
+  const active = new Set<string>();
+  for (const session of sessions) {
+    if (!session.completed) continue;
+    const ended = new Date(session.endedAt);
+    if (Number.isNaN(ended.getTime())) continue;
+    active.add(localDayKey(ended));
   }
 
-  let index = days.length - 1;
-  while (index >= 0 && days[index].isFuture) index -= 1;
-  if (index >= 0 && days[index].isToday && days[index].completed === 0) {
-    index -= 1;
+  const sorted = [...active].sort();
+  let longest = 0;
+  let run = 0;
+  let previous: Date | null = null;
+  for (const key of sorted) {
+    const date = parseDayKey(key);
+    if (previous) {
+      const expected = new Date(previous);
+      expected.setDate(previous.getDate() + 1);
+      run = localDayKey(expected) === key ? run + 1 : 1;
+    } else {
+      run = 1;
+    }
+    if (run > longest) longest = run;
+    previous = date;
   }
+
+  const cursor = new Date(now);
+  cursor.setHours(0, 0, 0, 0);
+  if (!active.has(localDayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   let current = 0;
-  while (index >= 0 && days[index].completed > 0) {
+  while (active.has(localDayKey(cursor))) {
     current += 1;
-    index -= 1;
+    cursor.setDate(cursor.getDate() - 1);
   }
-  return { current, longest, activeDays };
+  return { current, longest, activeDays: active.size };
 }
 
 /** Heat level 0–4 by fraction of the daily goal reached that day. */
