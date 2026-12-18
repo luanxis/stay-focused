@@ -1421,7 +1421,7 @@ export default function App() {
   return (
     <main className={`app view-${view} ${cleanActive ? 'clean' : ''}`}>
       {!cleanActive && (
-        <>
+        <div className="rail">
           <header className="brand row-between">
             <div>
               <h1>Stay Focused</h1>
@@ -1465,16 +1465,21 @@ export default function App() {
               </button>
             ))}
           </nav>
-
-          {recoveryCodesPanel}
-          {notice && <p className="alert ok">{notice}</p>}
-          {authError && (
-            <p className="alert error" role="alert">
-              {authError}
-            </p>
-          )}
-        </>
+        </div>
       )}
+
+      <div className="workspace">
+        {!cleanActive && (
+          <>
+            {recoveryCodesPanel}
+            {notice && <p className="alert ok">{notice}</p>}
+            {authError && (
+              <p className="alert error" role="alert">
+                {authError}
+              </p>
+            )}
+          </>
+        )}
 
       {view === 'focus' && (
         <section className="card focus-card">
@@ -1744,11 +1749,12 @@ export default function App() {
       )}
 
       {!cleanActive && view === 'history' && (
-        <section className="card">
+        <section className="card history-card">
           <h2>{t.historyTitle}</h2>
           <p className="muted">
             {t.historyToday(t.formatDuration(todaySeconds), todaySessions.length)}
           </p>
+          <div className="history-stats">
           <div className="week-chart">
             {weekDays.map((day) => (
               <div
@@ -1852,6 +1858,8 @@ export default function App() {
               </ul>
             </div>
           )}
+          </div>
+          <div className="history-sessions">
           {subjects.length > 0 && (
             <div className="presets" role="group" aria-label={t.subjectLabel}>
               <button
@@ -1954,6 +1962,7 @@ export default function App() {
               ))}
             </ul>
           )}
+          </div>
         </section>
       )}
 
@@ -2333,6 +2342,7 @@ export default function App() {
           </section>
         </>
       )}
+      </div>
     </main>
   );
 }
