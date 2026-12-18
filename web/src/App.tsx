@@ -162,6 +162,32 @@ function sortSessionsDesc(sessions: FocusSessionRecord[]): FocusSessionRecord[] 
   return [...sessions].sort((a, b) => b.endedAt.localeCompare(a.endedAt));
 }
 
+interface WeekDay {
+  date: Date;
+  totalSeconds: number;
+  completed: number;
+  isToday: boolean;
+}
+
+function getWeekDays(sessions: FocusSessionRecord[]): WeekDay[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (6 - index));
+    const key = localDayKey(date);
+    let totalSeconds = 0;
+    let completed = 0;
+    for (const session of sessions) {
+      if (localDayKey(new Date(session.endedAt)) === key) {
+        totalSeconds += session.actualSeconds;
+        if (session.completed) completed += 1;
+      }
+    }
+    return { date, totalSeconds, completed, isToday: index === 6 };
+  });
+}
+
 function mergeRemote(
   local: FocusSessionRecord[],
   remote: Array<Omit<FocusSessionRecord, 'pendingSync'>>,
@@ -1056,6 +1082,10 @@ export default function App() {
     (s) => localDayKey(new Date(s.endedAt)) === todayKey,
   );
   const todaySeconds = todaySessions.reduce((sum, s) => sum + s.actualSeconds, 0);
+  const weekDays = getWeekDays(sessions);
+  const weekTotalSeconds = weekDays.reduce((sum, d) => sum + d.totalSeconds, 0);
+  const weekCompleted = weekDays.reduce((sum, d) => sum + d.completed, 0);
+  const weekMaxSeconds = Math.max(0, ...weekDays.map((d) => d.totalSeconds));
   const pendingCount = sessions.filter((s) => s.pendingSync).length;
   const cleanActive = Boolean(active && settings.cleanScreen);
   const elapsed = active ? elapsedSeconds(active, nowEpoch) : 0;
@@ -1264,6 +1294,42 @@ export default function App() {
           <h2>{t.historyTitle}</h2>
           <p className="muted">
             {t.historyToday(t.formatDuration(todaySeconds), todaySessions.length)}
+          </p>
+          <div className="week-chart">
+            {weekDays.map((day) => (
+              <div
+                key={day.date.toISOString()}
+                className="week-day"
+                title={`${formatDateTime(day.date.toISOString(), locale)} · ${t.formatDuration(day.totalSeconds)}`}
+              >
+                <div className="week-bar-track">
+                  <div
+                    className="week-bar"
+                    style={{
+                      height:
+                        weekMaxSeconds > 0
+                          ? `${Math.max(8, Math.round((day.totalSeconds / weekMaxSeconds) * 100))}%`
+                          : '4px',
+                    }}
+                  />
+                </div>
+                <span className={day.isToday ? 'week-label today' : 'week-label'}>
+                  {new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
+                    day.date,
+                  )}
+                </span>
+                <span className="muted week-value">
+                  {day.totalSeconds > 0 ? t.formatDuration(day.totalSeconds) : '–'}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="muted">
+            {t.weeklySummary(
+              t.formatDuration(weekTotalSeconds),
+              weekCompleted,
+              t.formatDuration(Math.round(weekTotalSeconds / 7)),
+            )}
           </p>
           {sessions.length === 0 ? (
             <p className="muted">{t.historyEmpty}</p>

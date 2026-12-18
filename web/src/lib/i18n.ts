@@ -99,6 +99,7 @@ export interface Translations {
   syncRetry: string;
   historyTitle: string;
   historyToday: (duration: string, count: number) => string;
+  weeklySummary: (total: string, completed: number, average: string) => string;
   historyEmpty: string;
   completedWord: string;
   partialWord: string;
@@ -260,6 +261,8 @@ const en: Translations = {
   historyTitle: 'History',
   historyToday: (duration, count) =>
     `Today: ${duration} across ${count} ${count === 1 ? 'session' : 'sessions'}`,
+  weeklySummary: (total, completed, average) =>
+    `${total} this week · ${completed} completed · ${average}/day on average`,
   historyEmpty: 'No sessions yet. Your first session will appear here.',
   completedWord: 'completed',
   partialWord: 'partial',
@@ -427,6 +430,8 @@ const ptBR: Translations = {
   historyTitle: 'Histórico',
   historyToday: (duration, count) =>
     `Hoje: ${duration} em ${count} ${count === 1 ? 'sessão' : 'sessões'}`,
+  weeklySummary: (total, completed, average) =>
+    `${total} nesta semana · ${completed} concluídas · média de ${average}/dia`,
   historyEmpty: 'Nenhuma sessão ainda. Sua primeira sessão aparece aqui.',
   completedWord: 'concluída',
   partialWord: 'parcial',
