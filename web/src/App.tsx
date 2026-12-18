@@ -1419,7 +1419,7 @@ export default function App() {
   const ringOffset = ringCircumference * (1 - progress / 100);
 
   return (
-    <main className={`app ${cleanActive ? 'clean' : ''}`}>
+    <main className={`app view-${view} ${cleanActive ? 'clean' : ''}`}>
       {!cleanActive && (
         <>
           <header className="brand row-between">
