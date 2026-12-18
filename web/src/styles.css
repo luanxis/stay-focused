@@ -318,6 +318,11 @@ button.small {
   flex-wrap: wrap;
 }
 
+.pref-setting input[type="checkbox"] {
+  width: auto;
+  flex: none;
+}
+
 .pref-setting select,
 .settings-row select {
   font: inherit;
