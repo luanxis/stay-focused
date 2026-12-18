@@ -33,6 +33,8 @@ const messages = {
     'enrollment.invalidOrExpired': 'Invalid or expired device code.',
     'sessions.notFound': 'Session not found.',
     'subjects.notFound': 'Subject not found.',
+    'reviews.notFound': 'Review not found.',
+    'reviews.alreadyScheduled': 'This session already has a scheduled review.',
   },
   'pt-BR': {
     'server.internalError': 'Erro interno do servidor',
@@ -67,6 +69,8 @@ const messages = {
     'enrollment.invalidOrExpired': 'Código de dispositivo inválido ou expirado.',
     'sessions.notFound': 'Sessão não encontrada.',
     'subjects.notFound': 'Matéria não encontrada.',
+    'reviews.notFound': 'Revisão não encontrada.',
+    'reviews.alreadyScheduled': 'Esta sessão já tem uma revisão agendada.',
   },
 } as const;
 

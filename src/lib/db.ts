@@ -68,6 +68,20 @@ export interface SubjectRow {
   created_at: string;
 }
 
+export interface ReviewRow {
+  id: string;
+  user_id: string;
+  subject_id: string | null;
+  subject_label: string | null;
+  topic: string;
+  due_at: string;
+  interval_days: number;
+  repetitions: number;
+  source_session_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface FocusSessionRow {
   id: string;
   user_id: string;
