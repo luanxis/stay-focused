@@ -2227,161 +2227,166 @@ export default function App() {
       )}
 
       {!cleanActive && view === 'settings' && (
-        <section className="card">
-          <h2>{t.preferencesTitle}</h2>
-          <p className="muted">{t.preferencesBody}</p>
-          <div className="pref-row">
-            <span>{t.syncStatus}</span>
-            <span className="muted">
-              {lastSyncAt
-                ? formatRelativeTime(new Date(lastSyncAt).toISOString(), locale)
-                : t.neverSynced}
-            </span>
-          </div>
-          <div className="pref-row">
-            <span>{t.appearanceTitle}</span>
-            <ThemeToggle
-              value={themePref}
-              onChange={changeTheme}
-              labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
-            />
-          </div>
-          <div className="pref-row">
-            <span>{t.languageTitle}</span>
-            <LanguageToggle
-              value={localePref}
-              onChange={changeLocale}
-              labels={{
-                'pt-BR': t.languagePortuguese,
-                en: t.languageEnglish,
-                system: t.languageSystem,
-              }}
-            />
-          </div>
-          <div className="pref-row">
-            <span>{t.dailyGoalLabel}</span>
+        <>
+          <section className="card">
+            <h2>{t.preferencesTitle}</h2>
+            <p className="muted">{t.preferencesBody}</p>
+            <div className="pref-row">
+              <span>{t.syncStatus}</span>
+              <span className="muted">
+                {lastSyncAt
+                  ? formatRelativeTime(new Date(lastSyncAt).toISOString(), locale)
+                  : t.neverSynced}
+              </span>
+            </div>
+            <div className="pref-row">
+              <span>{t.appearanceTitle}</span>
+              <ThemeToggle
+                value={themePref}
+                onChange={changeTheme}
+                labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
+              />
+            </div>
+            <div className="pref-row">
+              <span>{t.languageTitle}</span>
+              <LanguageToggle
+                value={localePref}
+                onChange={changeLocale}
+                labels={{
+                  'pt-BR': t.languagePortuguese,
+                  en: t.languageEnglish,
+                  system: t.languageSystem,
+                }}
+              />
+            </div>
+            <div className="pref-row">
+              <span>{t.dailyGoalLabel}</span>
+              <label className="pref-setting">
+                <AppIcon icon={Target} size={16} />
+                <select
+                  value={settings.dailyGoalMinutes}
+                  aria-label={t.dailyGoalLabel}
+                  onChange={(e) =>
+                    updateSettings({
+                      ...settings,
+                      dailyGoalMinutes: Number(e.target.value),
+                    })
+                  }
+                >
+                  {[30, 60, 120, 180].map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {t.formatDuration(minutes * 60)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
+          <section className="card">
+            <h2>{t.sessionPreferencesTitle}</h2>
             <label className="pref-setting">
-              <AppIcon icon={Target} size={16} />
-              <select
-                value={settings.dailyGoalMinutes}
-                aria-label={t.dailyGoalLabel}
+              <input
+                type="checkbox"
+                checked={settings.sound}
+                onChange={(e) =>
+                  updateSettings({ ...settings, sound: e.target.checked })
+                }
+              />{' '}
+              <AppIcon icon={Volume2} size={16} />
+              {t.soundLabel}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.cleanScreen}
+                onChange={(e) =>
+                  updateSettings({ ...settings, cleanScreen: e.target.checked })
+                }
+              />{' '}
+              <AppIcon icon={Maximize} size={16} />
+              {t.cleanScreenLabel}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.keepScreenAwake}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  updateSettings({ ...settings, keepScreenAwake: checked });
+                  if (checked && activeRef.current?.status === 'running') {
+                    void acquireWakeLock();
+                  } else {
+                    void releaseWakeLock();
+                  }
+                }}
+              />{' '}
+              <AppIcon icon={Eye} size={16} />
+              {t.keepScreenAwake}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.breaksEnabled}
                 onChange={(e) =>
                   updateSettings({
                     ...settings,
-                    dailyGoalMinutes: Number(e.target.value),
+                    breaksEnabled: e.target.checked,
+                  })
+                }
+              />{' '}
+              <AppIcon icon={Coffee} size={16} />
+              {t.breaksEnabled}
+            </label>
+            {settings.breaksEnabled && (
+              <span className="muted break-hint">
+                {t.breaksForFocus(
+                  t.formatDuration(Math.round(effectiveMinutes * 60)),
+                  t.formatDuration(
+                    Math.min(
+                      20 * 60,
+                      Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
+                    ),
+                  ),
+                )}
+              </span>
+            )}
+            <label className="pref-setting">
+              <AppIcon icon={Waves} size={16} />
+              {t.ambienceLabel}
+              <select
+                value={settings.ambience}
+                onChange={(e) =>
+                  updateSettings({
+                    ...settings,
+                    ambience: e.target.value as AmbienceKind,
                   })
                 }
               >
-                {[30, 60, 120, 180].map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {t.formatDuration(minutes * 60)}
-                  </option>
-                ))}
+                <option value="off">{t.ambienceOff}</option>
+                <option value="rain">{t.ambienceRain}</option>
+                <option value="ocean">{t.ambienceOcean}</option>
+                <option value="brown">{t.ambienceBrown}</option>
               </select>
             </label>
-          </div>
-          <label className="pref-setting">
-            <input
-              type="checkbox"
-              checked={settings.sound}
-              onChange={(e) =>
-                updateSettings({ ...settings, sound: e.target.checked })
-              }
-            />{' '}
-            <AppIcon icon={Volume2} size={16} />
-            {t.soundLabel}
-          </label>
-          <label className="pref-setting">
-            <input
-              type="checkbox"
-              checked={settings.cleanScreen}
-              onChange={(e) =>
-                updateSettings({ ...settings, cleanScreen: e.target.checked })
-              }
-            />{' '}
-            <AppIcon icon={Maximize} size={16} />
-            {t.cleanScreenLabel}
-          </label>
-          <label className="pref-setting">
-            <input
-              type="checkbox"
-              checked={settings.keepScreenAwake}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                updateSettings({ ...settings, keepScreenAwake: checked });
-                if (checked && activeRef.current?.status === 'running') {
-                  void acquireWakeLock();
-                } else {
-                  void releaseWakeLock();
-                }
-              }}
-            />{' '}
-            <AppIcon icon={Eye} size={16} />
-            {t.keepScreenAwake}
-          </label>
-          <label className="pref-setting">
-            <input
-              type="checkbox"
-              checked={settings.breaksEnabled}
-              onChange={(e) =>
-                updateSettings({
-                  ...settings,
-                  breaksEnabled: e.target.checked,
-                })
-              }
-            />{' '}
-            <AppIcon icon={Coffee} size={16} />
-            {t.breaksEnabled}
-          </label>
-          {settings.breaksEnabled && (
-            <span className="muted break-hint">
-              {t.breaksForFocus(
-                t.formatDuration(Math.round(effectiveMinutes * 60)),
-                t.formatDuration(
-                  Math.min(
-                    20 * 60,
-                    Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
-                  ),
-                ),
-              )}
-            </span>
-          )}
-          <label className="pref-setting">
-            <AppIcon icon={Waves} size={16} />
-            {t.ambienceLabel}
-            <select
-              value={settings.ambience}
-              onChange={(e) =>
-                updateSettings({
-                  ...settings,
-                  ambience: e.target.value as AmbienceKind,
-                })
-              }
-            >
-              <option value="off">{t.ambienceOff}</option>
-              <option value="rain">{t.ambienceRain}</option>
-              <option value="ocean">{t.ambienceOcean}</option>
-              <option value="brown">{t.ambienceBrown}</option>
-            </select>
-          </label>
-          {settings.ambience !== 'off' && (
-            <label className="pref-setting volume-label">
-              {t.ambienceVolume}
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(settings.ambienceVolume * 100)}
-                onChange={(e) =>
-                  updateSettings({
-                    ...settings,
-                    ambienceVolume: Number(e.target.value) / 100,
-                  })
-                }
-              />
-            </label>
-          )}
-        </section>
+            {settings.ambience !== 'off' && (
+              <label className="pref-setting volume-label">
+                {t.ambienceVolume}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.ambienceVolume * 100)}
+                  onChange={(e) =>
+                    updateSettings({
+                      ...settings,
+                      ambienceVolume: Number(e.target.value) / 100,
+                    })
+                  }
+                />
+              </label>
+            )}
+          </section>
+        </>
       )}
 
       </div>

@@ -194,6 +194,14 @@ body {
   .app.view-account:not(.clean) .workspace > .alert {
     grid-column: 1 / -1;
   }
+
+  /* Settings: two semantic cards side by side on wide screens. */
+  .app.view-settings:not(.clean) .workspace {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
 }
 
 .app.clean {
