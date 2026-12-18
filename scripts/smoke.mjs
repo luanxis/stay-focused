@@ -102,6 +102,37 @@ await check('POST /api/device-enrollments/redeem invalid code -> 401', async () 
   );
 });
 
+const validSnapshot = {
+  phase: 'focus',
+  durationSeconds: 1500,
+  focusDurationSeconds: 1500,
+  breakDurationSeconds: 300,
+  intention: 'smoke',
+  distractions: 0,
+  segmentStartedAtEpoch: 1700000000000,
+  elapsedBeforePauseSeconds: 0,
+  status: 'running',
+  createdAtEpoch: 1700000000000,
+  updatedAtEpoch: 1700000000000,
+};
+
+await check('GET /api/active-timer without auth -> 401', async () => {
+  const { status } = await getJson('/api/active-timer');
+  assert(status === 401, `expected 401, got ${status}`);
+});
+
+await check('PUT /api/active-timer without auth -> 401', async () => {
+  const res = await fetch(`${base}/api/active-timer`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      originDeviceId: 'smoke-device',
+      snapshot: validSnapshot,
+    }),
+  });
+  assert(res.status === 401, `expected 401, got ${res.status}`);
+});
+
 await check('POST /api/auth/login/options generates challenge', async () => {
   const { status, body } = await postJson('/api/auth/login/options');
   assert(status === 200 && typeof body.challenge === 'string', `got ${status}`);
