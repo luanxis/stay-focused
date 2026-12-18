@@ -125,10 +125,19 @@ export async function getCredentialById(
     .first<CredentialWithUserRow>();
 }
 
+export interface ActiveTimerRow {
+  user_id: string;
+  state_json: string | null;
+  origin_device_id: string | null;
+  updated_at: string;
+  expires_at: string;
+}
+
 export async function cleanupExpired(db: D1Database, now: string): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM challenges WHERE expires_at <= ?1').bind(now),
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now),
+    db.prepare('DELETE FROM active_timers WHERE expires_at <= ?1').bind(now),
   ]);
 }
 
