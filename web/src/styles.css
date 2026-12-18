@@ -54,8 +54,14 @@ body {
   gap: 16px;
 }
 
-/* Focus view on wider screens: timer setup left, Today summary right. */
+/* Wider screens: use 90% of the viewport width (auth screens keep the
+   narrow centered column); focus view splits into two columns. */
 @media (min-width: 861px) {
+  .app:not(.auth-screen) {
+    width: 90vw;
+    max-width: none;
+  }
+
   .app.view-focus:not(.clean) {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.9fr);
