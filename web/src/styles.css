@@ -1037,6 +1037,59 @@ button.small {
   }
 }
 
+/* Below the rail breakpoint the main nav becomes a fixed bottom tab bar
+   (Material Navigation Bar / iOS Tab Bar pattern): thumb-reachable,
+   labeled icons, 4 equal destinations, safe-area aware. */
+@media (max-width: 1023px) {
+  .app:not(.auth-screen):not(.clean) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .tabs {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+  }
+
+  .tabs .tab {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 52px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .tabs .tab svg {
+    padding: 5px 14px;
+    border-radius: 999px;
+    box-sizing: content-box;
+  }
+
+  .tabs .tab.active {
+    background: transparent;
+    color: var(--text);
+  }
+
+  .tabs .tab.active svg {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
