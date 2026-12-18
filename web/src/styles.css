@@ -118,8 +118,10 @@ body {
   .app.view-focus:not(.clean) .workspace {
     display: grid;
     grid-template-columns: minmax(420px, 680px) minmax(280px, 420px);
-    justify-content: start;
+    justify-content: center;
     align-items: start;
+    align-content: center;
+    min-height: calc(100dvh - 72px);
   }
 
   .app.view-focus:not(.clean) .workspace > * {
@@ -135,15 +137,17 @@ body {
     grid-column: 2;
   }
 
-  .history-card {
+  /* Higher specificity than the base `.card` rule below, which would
+     otherwise win the cascade and keep `display: flex`. */
+  .card.history-card {
     display: grid;
     grid-template-columns: minmax(480px, 640px) minmax(380px, 1fr);
     column-gap: 28px;
     align-items: start;
   }
 
-  .history-card > h2,
-  .history-card > p {
+  .card.history-card > h2,
+  .card.history-card > p {
     grid-column: 1 / -1;
   }
 
@@ -153,6 +157,16 @@ body {
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+  }
+
+  .history-stats {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .history-sessions {
+    grid-column: 2;
+    grid-row: 3;
   }
 
   .app.view-account:not(.clean) .workspace {
