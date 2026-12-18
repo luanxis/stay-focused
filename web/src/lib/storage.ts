@@ -191,6 +191,26 @@ export function saveActiveTimerSyncMeta(meta: ActiveTimerSyncMeta): void {
   }
 }
 
+const LAST_SYNC_KEY = 'sf.lastSyncAt.v1';
+
+export function loadLastSyncAt(): number | null {
+  try {
+    const raw = localStorage.getItem(LAST_SYNC_KEY);
+    const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastSyncAt(epochMs: number): void {
+  try {
+    localStorage.setItem(LAST_SYNC_KEY, String(epochMs));
+  } catch {
+    // No persistence available: applies to this tab only.
+  }
+}
+
 export function elapsedSeconds(timer: ActiveTimer, nowEpoch: number): number {
   const segment =
     timer.status === 'running'

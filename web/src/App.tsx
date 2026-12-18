@@ -65,11 +65,13 @@ import {
   loadActiveTimer,
   loadActiveTimerSyncMeta,
   loadOrCreateDeviceId,
+  loadLastSyncAt,
   loadSessions,
   loadSettings,
   loadThemePreference,
   saveActiveTimer,
   saveActiveTimerSyncMeta,
+  saveLastSyncAt,
   saveSessions,
   saveSettings,
   saveThemePreference,
@@ -323,6 +325,9 @@ export default function App() {
   const t = translations[locale];
   setApiLocale(locale);
   const [syncing, setSyncing] = useState(false);
+  const [lastSyncAt, setLastSyncAt] = useState<number | null>(() =>
+    loadLastSyncAt(),
+  );
   const [notice, setNotice] = useState<string | null>(null);
 
   const [credentials, setCredentials] = useState<CredentialItem[]>([]);
@@ -456,6 +461,9 @@ export default function App() {
       if (pending.length > 0) await api.pushSessions(pending);
       const remote = await api.pullSessions();
       persistSessions(mergeRemote(sessionsRef.current, remote.sessions));
+      const syncedAt = Date.now();
+      setLastSyncAt(syncedAt);
+      saveLastSyncAt(syncedAt);
     } catch {
       // Offline/no server: records stay pendingSync for the next attempt.
     } finally {
@@ -1885,6 +1893,14 @@ export default function App() {
           <section className="card">
             <h2>{t.preferencesTitle}</h2>
             <p className="muted">{t.preferencesBody}</p>
+            <div className="pref-row">
+              <span>{t.syncStatus}</span>
+              <span className="muted">
+                {lastSyncAt
+                  ? formatRelativeTime(new Date(lastSyncAt).toISOString(), locale)
+                  : t.neverSynced}
+              </span>
+            </div>
             <div className="pref-row">
               <span>{t.appearanceTitle}</span>
               <ThemeToggle

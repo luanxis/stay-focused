@@ -148,6 +148,8 @@ export interface Translations {
   appearanceTitle: string;
   preferencesTitle: string;
   preferencesBody: string;
+  syncStatus: string;
+  neverSynced: string;
 }
 
 const en: Translations = {
@@ -325,6 +327,8 @@ const en: Translations = {
   preferencesTitle: 'Preferences on this device',
   preferencesBody:
     'Theme, language and session options are saved on this device only and do not sync.',
+  syncStatus: 'Sync',
+  neverSynced: 'Never synced',
 };
 
 const ptBR: Translations = {
@@ -503,6 +507,8 @@ const ptBR: Translations = {
   preferencesTitle: 'Preferências deste aparelho',
   preferencesBody:
     'Tema, idioma e opções de sessão ficam salvos neste aparelho e não sincronizam.',
+  syncStatus: 'Sincronização',
+  neverSynced: 'Nunca sincronizou',
 };
 
 export const translations: Record<Locale, Translations> = {
