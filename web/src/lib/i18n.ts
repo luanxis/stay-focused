@@ -75,6 +75,7 @@ export interface Translations {
   intentionPlaceholder: string;
   soundLabel: string;
   cleanScreenLabel: string;
+  keepScreenAwake: string;
   subjectLabel: string;
   subjectNone: string;
   subjectAll: string;
@@ -235,6 +236,7 @@ const en: Translations = {
   intentionPlaceholder: 'E.g.: finish section 3 of the report',
   soundLabel: 'Sound when done',
   cleanScreenLabel: 'Clean screen (fullscreen)',
+  keepScreenAwake: 'Keep screen awake',
   subjectLabel: 'Subject',
   subjectNone: 'No subject',
   subjectAll: 'All',
@@ -414,6 +416,7 @@ const ptBR: Translations = {
   intentionPlaceholder: 'Ex.: terminar a seção 3 do relatório',
   soundLabel: 'Som ao concluir',
   cleanScreenLabel: 'Tela limpa (tela cheia)',
+  keepScreenAwake: 'Manter tela acesa',
   subjectLabel: 'Matéria',
   subjectNone: 'Sem matéria',
   subjectAll: 'Todas',

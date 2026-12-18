@@ -45,6 +45,7 @@ export interface Settings {
   ambience: AmbienceKind;
   ambienceVolume: number;
   breaksEnabled: boolean;
+  keepScreenAwake: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambience: 'off',
   ambienceVolume: 0.5,
   breaksEnabled: true,
+  keepScreenAwake: false,
 };
 
 const SESSIONS_KEY = 'sf.sessions.v1';

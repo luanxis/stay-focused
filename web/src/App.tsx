@@ -9,6 +9,7 @@ import {
   Check,
   Coffee,
   Copy,
+  Eye,
   Fingerprint,
   History,
   KeyRound,
@@ -50,6 +51,7 @@ import {
   stopAmbience,
   type AmbienceKind,
 } from './lib/ambience';
+import { acquireWakeLock, releaseWakeLock } from './lib/wakeLock';
 import {
   applyLocale,
   loadLocalePreference,
@@ -367,6 +369,14 @@ export default function App() {
     }
   }
 
+  function refreshWakeLock(timer: ActiveTimer | null): void {
+    if (settings.keepScreenAwake && timer?.status === 'running') {
+      void acquireWakeLock();
+    } else {
+      void releaseWakeLock();
+    }
+  }
+
   async function pullRemoteTimer(): Promise<void> {
     if (me.status !== 'authenticated' || me.scope !== 'full') return;
     try {
@@ -397,6 +407,7 @@ export default function App() {
           } else {
             pauseAmbience();
           }
+          refreshWakeLock(state);
         }
         return;
       }
@@ -410,6 +421,7 @@ export default function App() {
           setActive(null);
           saveActiveTimer(null);
           stopAmbience();
+          void releaseWakeLock();
           rememberSync(remote.updatedAt, remote.originDeviceId);
         }
       } else if (local && meta.lastServerUpdatedAt) {
@@ -419,6 +431,7 @@ export default function App() {
           setActive(null);
           saveActiveTimer(null);
           stopAmbience();
+          void releaseWakeLock();
         }
       }
     } catch {
@@ -740,6 +753,7 @@ export default function App() {
       startAmbience(settings.ambience, settings.ambienceVolume);
     }
     void syncActiveTimerNow(timer);
+    refreshWakeLock(timer);
     setNotice(null);
     if (settings.cleanScreen) {
       document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -772,6 +786,7 @@ export default function App() {
       startAmbience(settings.ambience, settings.ambienceVolume);
     }
     void syncActiveTimerNow(next);
+    refreshWakeLock(next);
   }
 
   function addDistraction(): void {
@@ -794,6 +809,7 @@ export default function App() {
       const elapsed = elapsedSeconds(active, Date.now());
       if ((active.phase ?? 'focus') === 'break') {
         stopAmbience();
+        void releaseWakeLock();
         setActive(null);
         saveActiveTimer(null);
         setIntention(active.intention);
@@ -861,12 +877,14 @@ export default function App() {
         };
         setActive(breakTimer);
         saveActiveTimer(breakTimer);
+        refreshWakeLock(breakTimer);
         void syncActiveTimerNow(breakTimer);
         setNotice(t.savedNotice);
       } else {
         setActive(null);
         saveActiveTimer(null);
         stopAmbience();
+        void releaseWakeLock();
         void syncActiveTimerNow(null);
         setIntention('');
         if (document.fullscreenElement) {
@@ -906,7 +924,24 @@ export default function App() {
   }, [active?.status, me]);
 
   useEffect(() => {
-    return () => stopAmbience();
+    if (!settings.keepScreenAwake) return;
+    const onVisible = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        activeRef.current?.status === 'running'
+      ) {
+        void acquireWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [settings.keepScreenAwake]);
+
+  useEffect(() => {
+    return () => {
+      stopAmbience();
+      void releaseWakeLock();
+    };
   }, []);
 
   useEffect(() => {
@@ -1942,6 +1977,23 @@ export default function App() {
               />{' '}
               <AppIcon icon={Maximize} size={16} />
               {t.cleanScreenLabel}
+            </label>
+            <label className="pref-setting">
+              <input
+                type="checkbox"
+                checked={settings.keepScreenAwake}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  updateSettings({ ...settings, keepScreenAwake: checked });
+                  if (checked && activeRef.current?.status === 'running') {
+                    void acquireWakeLock();
+                  } else {
+                    void releaseWakeLock();
+                  }
+                }}
+              />{' '}
+              <AppIcon icon={Eye} size={16} />
+              {t.keepScreenAwake}
             </label>
             <label className="pref-setting">
               <input
