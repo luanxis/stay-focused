@@ -1767,9 +1767,9 @@ export default function App() {
                     className="week-bar"
                     style={{
                       height:
-                        weekMaxSeconds > 0
+                        weekMaxSeconds > 0 && day.totalSeconds > 0
                           ? `${Math.max(8, Math.round((day.totalSeconds / weekMaxSeconds) * 100))}%`
-                          : '4px',
+                          : '0%',
                     }}
                   />
                 </div>
