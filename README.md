@@ -59,6 +59,10 @@ Reset the local database: delete `.wrangler/state` and run
   sync across devices, the label is snapshotted onto each session at sync
   time, and History can filter and total the week by subject. Sessions
   without a subject are grouped as general.
+- **Reviews:** a finished session can be scheduled for review with a
+  self-rating (again/hard/good/easy). Due items surface in the Today card;
+  starting one prefills subject and intention, and rating it again
+  reschedules it with simplified SRS-style intervals (1–30 days).
 - **Sessions:** account settings list signed-in devices with a parsed device
   label, coarse country/city, sign-in method and last activity; any session
   can be revoked individually or all others at once. Raw IPs and full
@@ -94,7 +98,7 @@ Reset the local database: delete `.wrangler/state` and run
 src/
   index.ts          Hono app, middleware, SPA fallback, cleanup cron
   lib/              crypto, sessions/cookies, D1, validation, rate limiting, i18n
-  routes/           auth (WebAuthn + recovery), credentials, enrollments, sessions, subjects, sync
+  routes/           auth (WebAuthn + recovery), credentials, enrollments, reviews, sessions, subjects, sync
 web/src/            React PWA (local-first timer + sync queue), i18n dictionaries
 migrations/         D1 schema
 scripts/smoke.mjs   local API smoke tests
