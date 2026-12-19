@@ -37,6 +37,24 @@ and keep the backup codes shown once.
 Reset the local database: delete `.wrangler/state` and run
 `db:migrate:local` again.
 
+## Browser support
+
+Passkeys rely on the
+[Web Authentication API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API):
+
+- Chrome and Edge (desktop/Android) and Safari (macOS/iOS) support platform
+  authenticators such as Touch ID, Face ID, Windows Hello, and synced
+  passkeys.
+- Firefox has historically centered on USB/hardware authenticators, so
+  platform-passkey availability varies by OS and version; a hardware key is
+  the most reliable option there.
+
+The optional wake lock ("keep screen on") uses the
+[Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API),
+which is best-effort: it is unavailable in some contexts — notably iOS
+standalone (Home Screen) web apps, where Safari's implementation is partial.
+The timer keeps working either way; the screen may simply sleep.
+
 ## How it works
 
 - **Identity:** discoverable (usernameless) passkeys. Login never asks for an
