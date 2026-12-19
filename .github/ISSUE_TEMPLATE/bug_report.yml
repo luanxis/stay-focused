@@ -1,0 +1,29 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, including whether it happened on localhost or in production.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Environment
+      description: Browser + version, OS, device (desktop/phone), and UI language (pt-BR/en).
+      placeholder: "Chrome 130, Android, pt-BR"
+  - type: textarea
+    attributes:
+      label: Logs or screenshots
+      description: "Optional. Remove recovery codes, session tokens, and other secrets before pasting."
