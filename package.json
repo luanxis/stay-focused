@@ -10,6 +10,7 @@
     "build": "vite build",
     "preview": "npm run build && wrangler dev --port 8787",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json",
+    "test": "vitest run",
     "types": "wrangler types --env-interface CloudflareBindings",
     "db:migrate:local": "wrangler d1 migrations apply stay-focused --local --env local",
     "db:migrate:remote": "wrangler d1 migrations apply stay-focused --remote",
@@ -33,6 +34,7 @@
     "concurrently": "^10.1.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
   }
 }
