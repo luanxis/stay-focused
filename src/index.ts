@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { secureHeaders } from 'hono/secure-headers';
 import { countUsers, cleanupExpired } from './lib/db';
 import { expectedOrigins, isPublicRegistration } from './lib/http';
 import { errorMessage } from './lib/i18n';
@@ -23,14 +24,15 @@ app.onError((err, c) => {
   return c.json({ error: errorMessage(c, 'server.internalError') }, 500);
 });
 
+// Security headers on every API response. Registered first so it also wraps
+// the early rejections (415/403/413) from the protection middleware below.
+app.use('/api/*', secureHeaders({ xFrameOptions: 'DENY' }));
+
 // JSON API protection: application/json only (forces cross-origin preflight) +
 // Origin allowlist for the environment. Hono's csrf() middleware only covers
 // form content types, hence the custom check here.
 app.use('/api/*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Referrer-Policy', 'no-referrer');
-  c.header('X-Frame-Options', 'DENY');
 
   const method = c.req.method.toUpperCase();
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
@@ -94,13 +96,27 @@ app.route('/api/subjects', subjectRoutes);
 app.route('/api/reviews', reviewRoutes);
 app.route('/api/sync', syncRoutes);
 
-app.notFound((c) => {
+app.notFound(async (c) => {
   if (c.req.path.startsWith('/api/')) {
     return c.json({ error: errorMessage(c, 'server.routeNotFound') }, 404);
   }
   // SPA: with run_worker_first, everything that is not /assets/* lands here;
-  // the ASSETS binding + not_found_handling returns index.html.
-  return c.env.ASSETS.fetch(c.req.raw);
+  // the ASSETS binding + not_found_handling returns index.html. The static
+  // asset response bypasses the API middleware, so it gets the same core
+  // security headers here. CSP is intentionally not set: index.html carries
+  // an inline theme bootstrap script that a policy would have to allow by
+  // hash, which would need updating on every change to that script.
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const headers = new Headers(res.headers);
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
 });
 
 export default {
