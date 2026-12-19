@@ -103,11 +103,16 @@ app.notFound(async (c) => {
   // SPA: with run_worker_first, everything that is not /assets/* lands here;
   // the ASSETS binding + not_found_handling returns index.html. The static
   // asset response bypasses the API middleware, so it gets the same core
-  // security headers here. CSP is intentionally not set: index.html carries
-  // an inline theme bootstrap script that a policy would have to allow by
-  // hash, which would need updating on every change to that script.
+  // security headers here, plus a CSP. The theme bootstrap is an external
+  // same-origin script (/theme-init.js), so script-src 'self' needs no hash.
   const res = await c.env.ASSETS.fetch(c.req.raw);
   const headers = new Headers(res.headers);
+  headers.set(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+      "font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; " +
+      "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  );
   headers.set('X-Frame-Options', 'DENY');
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'no-referrer');
