@@ -935,7 +935,9 @@ button.small {
     animation: none;
   }
 
-  .timer-progress {
+  .timer-progress,
+  .goal-progress-fill,
+  .summary-chevron {
     transition: none;
   }
 }
