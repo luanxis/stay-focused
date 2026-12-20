@@ -38,6 +38,7 @@ import {
   Trash2,
   Volume2,
   Waves,
+  WifiOff,
   X,
   Zap,
   type LucideIcon,
@@ -78,19 +79,25 @@ import {
 } from './lib/i18n';
 import {
   applyTheme,
+  clearMeCache,
+  clearSetupDraft,
   elapsedSeconds,
   loadActiveTimer,
   loadActiveTimerSyncMeta,
+  loadMeCache,
   loadOrCreateDeviceId,
   loadLastSyncAt,
   loadSessions,
   loadSettings,
+  loadSetupDraft,
   loadThemePreference,
   saveActiveTimer,
   saveActiveTimerSyncMeta,
   saveLastSyncAt,
+  saveMeCache,
   saveSessions,
   saveSettings,
+  saveSetupDraft,
   saveThemePreference,
   type ActiveTimer,
   type FocusSessionRecord,
@@ -101,9 +108,19 @@ import {
 type MeState =
   | { status: 'loading' }
   | { status: 'anonymous'; registrationOpen: boolean }
+  | { status: 'local'; scope: 'full'; displayName: string }
   | { status: 'authenticated'; scope: 'full' | 'recovery'; displayName: string };
 
+type SyncStatus = 'idle' | 'syncing' | 'ok' | 'error' | 'offline';
+
 type View = 'focus' | 'history' | 'settings' | 'account';
+
+const PUSH_BATCH_SIZE = 100;
+const MAX_PULL_PAGES = 50;
+
+function isNetworkError(err: unknown): boolean {
+  return err instanceof TypeError && /fetch|network/i.test(err.message);
+}
 
 function friendlyError(err: unknown, t: Translations): string {
   if (err instanceof ApiError) return err.message;
@@ -315,15 +332,22 @@ export default function App() {
   const [deviceId] = useState(() => loadOrCreateDeviceId());
   const syncMetaRef = useRef(loadActiveTimerSyncMeta());
   const [nowEpoch, setNowEpoch] = useState(() => Date.now());
-  const [presetMinutes, setPresetMinutes] = useState(25);
-  const [customMinutes, setCustomMinutes] = useState('');
+  const [setupDraft] = useState(() => loadSetupDraft());
+  const [presetMinutes, setPresetMinutes] = useState(
+    () => setupDraft?.presetMinutes ?? 25,
+  );
+  const [customMinutes, setCustomMinutes] = useState(
+    () => setupDraft?.customMinutes ?? '',
+  );
   const [subjects, setSubjects] = useState<SubjectItem[]>([]);
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(
+    () => setupDraft?.subjectId ?? null,
+  );
   const [newSubjectOpen, setNewSubjectOpen] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [historySubjectFilter, setHistorySubjectFilter] = useState<string>('all');
   const [historyPage, setHistoryPage] = useState(1);
-  const [intention, setIntention] = useState('');
+  const [intention, setIntention] = useState(() => setupDraft?.intention ?? '');
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [themePref, setThemePref] = useState<ThemePreference>(() =>
     loadThemePreference(),
@@ -335,10 +359,12 @@ export default function App() {
   const locale = resolveLocale(localePref);
   const t = translations[locale];
   setApiLocale(locale);
-  const [syncing, setSyncing] = useState(false);
-  const [lastSyncAt, setLastSyncAt] = useState<number | null>(() =>
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastAttemptAt, setLastAttemptAt] = useState<number | null>(() =>
     loadLastSyncAt(),
   );
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const syncing = syncStatus === 'syncing';
   const [notice, setNotice] = useState<string | null>(null);
 
   const [credentials, setCredentials] = useState<CredentialItem[]>([]);
@@ -367,6 +393,9 @@ export default function App() {
   }
 
   async function syncActiveTimerNow(timer: ActiveTimer | null): Promise<void> {
+    // In local (offline) mode there is no server to talk to; the next
+    // reconnect reconciles the timer snapshot.
+    if (me.status !== 'authenticated' || me.scope !== 'full') return;
     try {
       if (timer) {
         const res = await api.putActiveTimer(deviceId, timer);
@@ -451,21 +480,33 @@ export default function App() {
   }
 
   const refreshMe = useCallback(async () => {
-    const data = await api.getMe();
-    if (data.authenticated) {
-      setMe({
-        status: 'authenticated',
-        scope: data.scope ?? 'full',
-        displayName: data.user?.displayName ?? t.fallbackUserName,
-      });
-    } else {
-      setMe({ status: 'anonymous', registrationOpen: data.registrationOpen ?? false });
+    try {
+      const data = await api.getMe();
+      if (data.authenticated) {
+        const scope = data.scope ?? 'full';
+        const displayName = data.user?.displayName ?? t.fallbackUserName;
+        setMe({ status: 'authenticated', scope, displayName });
+        saveMeCache({ scope, displayName });
+      } else {
+        clearMeCache();
+        setMe({ status: 'anonymous', registrationOpen: data.registrationOpen ?? false });
+      }
+      return data;
+    } catch (err) {
+      // A server rejection (expired/revoked session) invalidates the cache;
+      // a network failure keeps it so the app can start in local mode.
+      if (err instanceof ApiError) clearMeCache();
+      throw err;
     }
-    return data;
   }, []);
 
   useEffect(() => {
     refreshMe().catch((err) => {
+      const cached = isNetworkError(err) ? loadMeCache() : null;
+      if (cached && cached.scope === 'full') {
+        setMe({ status: 'local', scope: 'full', displayName: cached.displayName });
+        return;
+      }
       setAuthError(friendlyError(err, t));
       setMe({ status: 'anonymous', registrationOpen: false });
     });
@@ -479,21 +520,48 @@ export default function App() {
 
   const syncNow = useCallback(async () => {
     if (me.status !== 'authenticated' || me.scope !== 'full') return;
-    setSyncing(true);
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    setSyncStatus('syncing');
+    setLastAttemptAt(Date.now());
     try {
+      // The server accepts at most 100 sessions per push: send sequential
+      // batches. If one fails we stop, leaving the rest pendingSync.
       const pending = sessionsRef.current.filter((s) => s.pendingSync);
-      if (pending.length > 0) await api.pushSessions(pending);
-      const remote = await api.pullSessions();
-      persistSessions(mergeRemote(sessionsRef.current, remote.sessions));
+      for (let i = 0; i < pending.length; i += PUSH_BATCH_SIZE) {
+        const batch = pending.slice(i, i + PUSH_BATCH_SIZE);
+        await api.pushSessions(batch);
+        const sent = new Set(batch.map((s) => s.id));
+        persistSessions(
+          sessionsRef.current.map((s) =>
+            sent.has(s.id) ? { ...s, pendingSync: false } : s,
+          ),
+        );
+      }
+      // Pull page by page (the backend may cap each page); old servers
+      // without cursor support simply return hasMore undefined.
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_PULL_PAGES; page += 1) {
+        const remote = await api.pullSessions(cursor ? { cursor } : {});
+        persistSessions(mergeRemote(sessionsRef.current, remote.sessions));
+        if (
+          !remote.hasMore ||
+          !remote.nextCursor ||
+          remote.nextCursor === cursor
+        ) {
+          break;
+        }
+        cursor = remote.nextCursor;
+      }
       const reviewData = await api.listReviews();
       setReviews(reviewData.reviews);
-      const syncedAt = Date.now();
-      setLastSyncAt(syncedAt);
-      saveLastSyncAt(syncedAt);
+      saveLastSyncAt(Date.now());
+      setSyncStatus('ok');
     } catch {
       // Offline/no server: records stay pendingSync for the next attempt.
-    } finally {
-      setSyncing(false);
+      setSyncStatus(navigator.onLine ? 'error' : 'offline');
     }
   }, [me, persistSessions]);
 
@@ -501,6 +569,10 @@ export default function App() {
   syncNowRef.current = syncNow;
   const pullRemoteTimerRef = useRef(pullRemoteTimer);
   pullRemoteTimerRef.current = pullRemoteTimer;
+  const refreshMeRef = useRef(refreshMe);
+  refreshMeRef.current = refreshMe;
+  const meRef = useRef(me);
+  meRef.current = me;
 
   useEffect(() => {
     if (me.status === 'authenticated' && me.scope === 'full') {
@@ -528,9 +600,19 @@ export default function App() {
 
   useEffect(() => {
     const onOnline = () => {
+      setOnline(true);
+      // Coming back from local mode: re-check who we are before syncing.
+      if (meRef.current.status === 'local') {
+        void refreshMeRef.current().catch((err) => {
+          if (err instanceof ApiError) {
+            setMe({ status: 'anonymous', registrationOpen: false });
+          }
+        });
+      }
       void pullRemoteTimerRef.current();
       void syncNowRef.current();
     };
+    const onOffline = () => setOnline(false);
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         void pullRemoteTimerRef.current();
@@ -538,12 +620,29 @@ export default function App() {
       }
     };
     window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
+
+  // Persist the setup form as a draft (24h TTL) so a reload doesn't lose it.
+  const draftSeenRef = useRef(false);
+  useEffect(() => {
+    if (!draftSeenRef.current) {
+      draftSeenRef.current = true;
+      return;
+    }
+    saveSetupDraft({
+      presetMinutes,
+      customMinutes,
+      subjectId: selectedSubjectId,
+      intention,
+    });
+  }, [presetMinutes, customMinutes, selectedSubjectId, intention]);
 
   const updateSettings = (next: Settings) => {
     setSettings(next);
@@ -688,8 +787,10 @@ export default function App() {
 
   async function logout(): Promise<void> {
     try {
-      await api.logout();
+      // In local mode there is no server session to end.
+      if (me.status === 'authenticated') await api.logout();
     } finally {
+      clearMeCache();
       setCredentials([]);
       setActiveSessions([]);
       setEnrollmentCode(null);
@@ -711,10 +812,18 @@ export default function App() {
   }
 
   // ---------- Timer ----------
-  const effectiveMinutes = (() => {
-    const custom = Number.parseInt(customMinutes, 10);
-    return Number.isFinite(custom) && custom > 0 ? custom : presetMinutes;
-  })();
+  const customEntered = customMinutes.trim() !== '';
+  const parsedCustom = Number(customMinutes);
+  const customInvalid =
+    customEntered &&
+    (!Number.isInteger(parsedCustom) || parsedCustom <= 0 || parsedCustom > 1440);
+  // An invalid custom value does not silently fall back to the preset.
+  const effectiveMinutes = customEntered
+    ? customInvalid
+      ? 0
+      : parsedCustom
+    : presetMinutes;
+  const breakHintMinutes = customInvalid ? presetMinutes : effectiveMinutes;
 
   function playEndSound(): void {
     try {
@@ -738,7 +847,9 @@ export default function App() {
   }
 
   function startFocus(): void {
+    if (customInvalid) return;
     if (!Number.isFinite(effectiveMinutes) || effectiveMinutes <= 0) return;
+    clearSetupDraft();
     const focusSeconds = Math.round(effectiveMinutes * 60);
     const breakSeconds = settings.breaksEnabled
       ? Math.min(20 * 60, Math.max(60, Math.round(focusSeconds * 0.2)))
@@ -964,6 +1075,22 @@ export default function App() {
     // finishSession reads current state via closures/refs; runs only at timer rollover.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nowEpoch, active]);
+
+  // Tab title mirrors the timer; restored when it ends.
+  useEffect(() => {
+    if (!active) return;
+    const original = document.title;
+    const isBreak = (active.phase ?? 'focus') === 'break';
+    const prefix = active.status === 'paused' ? '⏸' : isBreak ? '☕' : '▶';
+    const remainingNow = Math.max(
+      0,
+      active.durationSeconds - elapsedSeconds(active, nowEpoch),
+    );
+    document.title = `${prefix} ${formatClock(remainingNow)} · Stay Focused`;
+    return () => {
+      document.title = original;
+    };
+  }, [active, nowEpoch]);
 
   // ---------- Account / credentials ----------
   useEffect(() => {
@@ -1425,6 +1552,61 @@ export default function App() {
   const ringCircumference = 754;
   const ringOffset = ringCircumference * (1 - progress / 100);
 
+  function syncLineText(): string {
+    if (syncing) return t.syncing;
+    if (me.status === 'local' || !online || syncStatus === 'offline') {
+      return t.syncOffline;
+    }
+    if (syncStatus === 'error') return t.syncError;
+    if (pendingCount > 0) return t.syncPending(pendingCount);
+    if (lastAttemptAt !== null) return t.syncAllSynced;
+    return t.neverSynced;
+  }
+
+  const showSyncRetry =
+    !syncing &&
+    (syncStatus === 'error' ||
+      syncStatus === 'offline' ||
+      me.status === 'local' ||
+      pendingCount > 0);
+
+  const syncLine = (
+    <>
+      <AppIcon icon={RefreshCw} size={16} className={syncing ? 'spin' : undefined} />
+      {syncLineText()}
+      {lastAttemptAt !== null && (
+        <span>
+          ·{' '}
+          {t.syncLastAttempt(
+            formatRelativeTime(new Date(lastAttemptAt).toISOString(), locale),
+          )}
+        </span>
+      )}
+      {showSyncRetry && (
+        <button
+          type="button"
+          className="ghost small"
+          onClick={() => {
+            if (me.status === 'local') {
+              void refreshMe().catch((err) => {
+                if (err instanceof ApiError) {
+                  setMe({ status: 'anonymous', registrationOpen: false });
+                } else {
+                  setSyncStatus('offline');
+                }
+              });
+            } else {
+              void syncNow();
+            }
+          }}
+        >
+          <AppIcon icon={RefreshCw} size={16} />
+          {t.syncRetry}
+        </button>
+      )}
+    </>
+  );
+
   return (
     <main className={`app view-${view} ${cleanActive ? 'clean' : ''}`}>
       {!cleanActive && (
@@ -1479,6 +1661,12 @@ export default function App() {
       <div className="workspace">
         {!cleanActive && (
           <>
+            {me.status === 'local' && (
+              <p className="alert" role="status">
+                <AppIcon icon={WifiOff} size={16} />{' '}
+                <strong>{t.offlineModeTitle}</strong> · {t.offlineModeBody}
+              </p>
+            )}
             {recoveryCodesPanel}
             {notice && <p className="alert ok">{notice}</p>}
             {authError && (
@@ -1577,12 +1765,17 @@ export default function App() {
                 <button
                   type="button"
                   className="preset"
+                  disabled={me.status === 'local'}
+                  title={me.status === 'local' ? t.offlineAction : undefined}
                   onClick={() => setNewSubjectOpen((open) => !open)}
                 >
                   <AppIcon icon={Plus} size={16} />
                   {t.newSubject}
                 </button>
               </div>
+              {me.status === 'local' && (
+                <p className="muted">{t.offlineAction}</p>
+              )}
               {newSubjectOpen && (
                 <form className="row" onSubmit={submitNewSubject}>
                   <input
@@ -1593,7 +1786,11 @@ export default function App() {
                     autoComplete="off"
                     required
                   />
-                  <button type="submit" className="primary small">
+                  <button
+                    type="submit"
+                    className="primary small"
+                    disabled={me.status === 'local'}
+                  >
                     {t.createSubject}
                   </button>
                 </form>
@@ -1622,11 +1819,20 @@ export default function App() {
                     inputMode="numeric"
                     placeholder={t.customDurationPlaceholder}
                     value={customMinutes}
+                    aria-invalid={customInvalid}
+                    aria-describedby={
+                      customInvalid ? 'custom-duration-error' : undefined
+                    }
                     onChange={(e) => setCustomMinutes(e.target.value)}
                   />
                   min
                 </label>
               </div>
+              {customInvalid && (
+                <p id="custom-duration-error" className="alert error" role="alert">
+                  {t.customDurationInvalid}
+                </p>
+              )}
 
               <label className="field">
                 <span>{t.intentionLabel}</span>
@@ -1642,11 +1848,13 @@ export default function App() {
               <button
                 type="button"
                 className="primary big"
-                disabled={!effectiveMinutes || effectiveMinutes <= 0}
+                disabled={customInvalid || !effectiveMinutes || effectiveMinutes <= 0}
                 onClick={startFocus}
               >
                 <AppIcon icon={Play} size={20} />
-                {t.startFocus(effectiveMinutes)}
+                {customInvalid
+                  ? t.startFocusInvalid
+                  : t.startFocus(effectiveMinutes)}
               </button>
             </>
           )}
@@ -1687,23 +1895,7 @@ export default function App() {
             </p>
           </div>
           <p className="muted sync-line">
-            <AppIcon icon={RefreshCw} size={16} className={syncing ? 'spin' : undefined} />
-            {syncing
-              ? t.syncing
-              : pendingCount > 0
-                ? t.syncPending(pendingCount)
-                : t.syncAllSynced}
-            {pendingCount > 0 && (
-              <button
-                type="button"
-                className="ghost small"
-                disabled={syncing}
-                onClick={() => void syncNow()}
-              >
-                <AppIcon icon={RefreshCw} size={16} />
-                {t.syncRetry}
-              </button>
-            )}
+            {syncLine}
           </p>
           {dueReviews.length > 0 && (
             <div>
@@ -1762,6 +1954,7 @@ export default function App() {
           <p className="muted">
             {t.historyToday(t.formatDuration(todaySeconds), todaySessions.length)}
           </p>
+          {me.status === 'local' && <p className="muted">{t.offlineAction}</p>}
           <div className="history-stats">
           <div className="week-chart">
             {weekDays.map((day) => (
@@ -1961,7 +2154,12 @@ export default function App() {
                           type="button"
                           className="ghost small"
                           aria-label={t.scheduleReview}
-                          title={t.scheduleReview}
+                          title={
+                            me.status === 'local'
+                              ? t.offlineAction
+                              : t.scheduleReview
+                          }
+                          disabled={me.status === 'local'}
                           onClick={() =>
                             setSchedulingSessionId((current) =>
                               current === s.id ? null : s.id,
@@ -2006,8 +2204,18 @@ export default function App() {
         </section>
       )}
 
-      {!cleanActive && view === 'account' && (
-        <>
+      {!cleanActive && view === 'account' &&
+        (me.status === 'local' ? (
+          <section className="card">
+            <h2>{t.accountTitle}</h2>
+            <p className="alert" role="status">
+              <AppIcon icon={WifiOff} size={16} />{' '}
+              <strong>{t.offlineModeTitle}</strong> · {t.offlineModeBody}
+            </p>
+            <p className="muted">{t.accountIntro(me.displayName)}</p>
+          </section>
+        ) : (
+          <>
           <div className="account-column">
           <section className="card">
             <h2>{t.accountTitle}</h2>
@@ -2223,8 +2431,8 @@ export default function App() {
             )}
           </section>
           </div>
-        </>
-      )}
+          </>
+        ))}
 
       {!cleanActive && view === 'settings' && (
         <>
@@ -2233,11 +2441,7 @@ export default function App() {
             <p className="muted">{t.preferencesBody}</p>
             <div className="pref-row">
               <span>{t.syncStatus}</span>
-              <span className="muted">
-                {lastSyncAt
-                  ? formatRelativeTime(new Date(lastSyncAt).toISOString(), locale)
-                  : t.neverSynced}
-              </span>
+              <span className="muted sync-line">{syncLine}</span>
             </div>
             <div className="pref-row">
               <span>{t.appearanceTitle}</span>
@@ -2340,11 +2544,11 @@ export default function App() {
             {settings.breaksEnabled && (
               <span className="muted break-hint">
                 {t.breaksForFocus(
-                  t.formatDuration(Math.round(effectiveMinutes * 60)),
+                  t.formatDuration(Math.round(breakHintMinutes * 60)),
                   t.formatDuration(
                     Math.min(
                       20 * 60,
-                      Math.max(60, Math.round(effectiveMinutes * 60 * 0.2)),
+                      Math.max(60, Math.round(breakHintMinutes * 60 * 0.2)),
                     ),
                   ),
                 )}

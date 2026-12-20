@@ -115,6 +115,14 @@ export interface Translations {
   syncPending: (count: number) => string;
   syncAllSynced: string;
   syncRetry: string;
+  syncOffline: string;
+  syncError: string;
+  syncLastAttempt: (when: string) => string;
+  offlineModeTitle: string;
+  offlineModeBody: string;
+  offlineAction: string;
+  customDurationInvalid: string;
+  startFocusInvalid: string;
   historyTitle: string;
   historyToday: (duration: string, count: number) => string;
   weeklySummary: (total: string, completed: number, average: string) => string;
@@ -309,6 +317,15 @@ const en: Translations = {
       : `${count} sessions waiting to sync`,
   syncAllSynced: 'Everything is synced across your devices',
   syncRetry: 'Try syncing',
+  syncOffline: 'Offline. Changes stay on this device.',
+  syncError: 'Sync failed. Your sessions are still saved here.',
+  syncLastAttempt: (when) => `Last attempt ${when}`,
+  offlineModeTitle: 'Offline mode',
+  offlineModeBody:
+    'You are offline. The timer and history keep working with data saved on this device; account, subjects and reviews are unavailable until you reconnect.',
+  offlineAction: 'Unavailable while offline',
+  customDurationInvalid: 'Enter a whole number of minutes between 1 and 1440.',
+  startFocusInvalid: 'Fix the duration to start',
   historyTitle: 'History',
   historyToday: (duration, count) =>
     `Today: ${duration} across ${count} ${count === 1 ? 'session' : 'sessions'}`,
@@ -514,6 +531,15 @@ const ptBR: Translations = {
       : `${count} sessões aguardando sincronização`,
   syncAllSynced: 'Tudo sincronizado entre seus aparelhos',
   syncRetry: 'Tentar sincronizar',
+  syncOffline: 'Offline. As mudanças ficam neste aparelho.',
+  syncError: 'A sincronização falhou. Suas sessões continuam salvas aqui.',
+  syncLastAttempt: (when) => `Última tentativa ${when}`,
+  offlineModeTitle: 'Modo offline',
+  offlineModeBody:
+    'Você está offline. O timer e o histórico continuam funcionando com os dados salvos neste aparelho; conta, matérias e revisões ficam indisponíveis até reconectar.',
+  offlineAction: 'Indisponível offline',
+  customDurationInvalid: 'Informe minutos inteiros entre 1 e 1440.',
+  startFocusInvalid: 'Corrija a duração para começar',
   historyTitle: 'Histórico',
   historyToday: (duration, count) =>
     `Hoje: ${duration} em ${count} ${count === 1 ? 'sessão' : 'sessões'}`,

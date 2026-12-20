@@ -44,6 +44,17 @@ export interface SubjectItem {
 
 export type ReviewGrade = 'again' | 'hard' | 'good' | 'easy';
 
+export interface PullSessionsParams {
+  since?: string;
+  cursor?: string;
+}
+
+export interface PullSessionsResult {
+  sessions: Array<Omit<FocusSessionRecord, 'pendingSync'>>;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+}
+
 export interface ReviewItem {
   id: string;
   subjectId: string | null;
@@ -215,10 +226,13 @@ export const api = {
         })),
       }),
     }),
-  pullSessions: () =>
-    request<{ sessions: Array<Omit<FocusSessionRecord, 'pendingSync'>> }>(
-      '/api/sync/pull',
-    ),
+  pullSessions: (params: PullSessionsParams = {}) => {
+    const query = new URLSearchParams();
+    if (params.since) query.set('since', params.since);
+    if (params.cursor) query.set('cursor', params.cursor);
+    const qs = query.toString();
+    return request<PullSessionsResult>(`/api/sync/pull${qs ? `?${qs}` : ''}`);
+  },
 
   getActiveTimer: () =>
     request<{
