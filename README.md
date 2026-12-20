@@ -13,7 +13,7 @@ server messages selected via `Accept-Language`.
 
 ## Local development
 
-Prerequisites: Node 22+.
+Prerequisites: Node 22+ (CI and deploys run Node 24, pinned in `.nvmrc`).
 
 ```bash
 npm install
@@ -29,6 +29,7 @@ and keep the backup codes shown once.
 | Command | What it does |
 |---|---|
 | `npm run typecheck` | TypeScript for the Worker and the front end |
+| `npm test` | Unit tests (Vitest: pure logic, no DOM or network) |
 | `npm run build` | Build the front end to `dist/client` |
 | `npm run preview` | Build + Worker serving the front end on `:8787` |
 | `npm run smoke` | API smoke tests (requires `dev:worker` running) |
@@ -36,6 +37,21 @@ and keep the backup codes shown once.
 
 Reset the local database: delete `.wrangler/state` and run
 `db:migrate:local` again.
+
+### Smoke tests
+
+`npm run smoke` runs `scripts/smoke.mjs` against an already running worker
+(`npm run dev:worker` or `npm run preview`); it never starts a server itself.
+It is configured by environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SMOKE_BASE_URL` | `http://localhost:8787` | Worker origin under test |
+| `SMOKE_EXPECT_RP_ID` | `rpId` reported by `/api/health` | Expected WebAuthn RP ID |
+| `SMOKE_PUBLIC_REGISTRATION` | unset | `true`/`false` to assert `/api/config`; when unset it only checks that the value is a boolean |
+
+Use `localhost`, not `127.0.0.1`: `EXPECTED_ORIGINS` is configured with
+`localhost`, so requests claiming a `127.0.0.1` origin are rejected.
 
 ## Browser support
 
@@ -122,6 +138,7 @@ src/
   index.ts          Hono app, middleware, SPA fallback, cleanup cron
   lib/              crypto, sessions/cookies, D1, validation, rate limiting, i18n
   routes/           auth (WebAuthn + recovery), credentials, enrollments, reviews, sessions, subjects, sync
+  routes/activeTimer.ts  live timer snapshot shared between devices
 web/src/            React PWA (local-first timer + sync queue), i18n dictionaries
 migrations/         D1 schema
 scripts/smoke.mjs   local API smoke tests
