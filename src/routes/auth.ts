@@ -108,15 +108,15 @@ async function startChallenge(
   )
     .bind(preauthHash, challenge, type, userId, displayName, isoAfterMs(CHALLENGE_TTL_MS), now)
     .run();
-  setPreauthCookie(c, preauth);
+  setPreauthCookie(c, type, preauth);
 }
 
 async function consumeChallenge(
   c: AppContext,
   type: 'register' | 'login',
 ): Promise<ChallengeRow> {
-  const token = getPreauthToken(c);
-  clearPreauthCookie(c);
+  const token = getPreauthToken(c, type);
+  clearPreauthCookie(c, type);
   if (!token) {
     throw new HTTPException(400, {
       message: errorMessage(c, 'auth.challengeMissing'),
@@ -292,21 +292,37 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
     });
 
     if (!existingUser) {
-      // Bootstrap: create user + credential + backup codes in one batch.
+      // Bootstrap: the first account is always allowed; further anonymous
+      // sign-ups only when PUBLIC_REGISTRATION=true. The guard lives in SQL so
+      // two concurrent verifies cannot both create an account.
       const now = nowIso();
+      const inserted = await c.env.DB.prepare(
+        `INSERT INTO users (user_id, display_name, created_at, last_login_at)
+         SELECT ?1, ?2, ?3, ?4
+         WHERE ?5 = 1 OR NOT EXISTS (SELECT 1 FROM users)`,
+      )
+        .bind(
+          challenge.user_id,
+          challenge.display_name ?? defaultDisplayName(c),
+          now,
+          now,
+          isPublicRegistration(c) ? 1 : 0,
+        )
+        .run();
+      if (!inserted.meta.changes) {
+        throw new HTTPException(403, {
+          message: errorMessage(c, 'auth.registrationClosed'),
+        });
+      }
       const { codes, hashes } = await generateRecoveryCodes(10);
-      const stmts: D1PreparedStatement[] = [
-        c.env.DB.prepare(
-          'INSERT INTO users (user_id, display_name, created_at, last_login_at) VALUES (?1, ?2, ?3, ?4)',
-        ).bind(challenge.user_id, challenge.display_name ?? defaultDisplayName(c), now, now),
+      await c.env.DB.batch([
         credentialStmt,
         ...hashes.map((hash) =>
           c.env.DB.prepare(
             'INSERT INTO recovery_codes (id, user_id, code_hash, created_at) VALUES (?1, ?2, ?3, ?4)',
           ).bind(crypto.randomUUID(), challenge.user_id, hash, now),
         ),
-      ];
-      await c.env.DB.batch(stmts);
+      ]);
       await createSession(c, challenge.user_id, 'full');
       return c.json({ verified: true, bootstrapped: true, recoveryCodes: codes });
     }
@@ -314,9 +330,13 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
     await credentialStmt.run();
     let promoted = false;
     if (session!.scope === 'recovery') {
-      await c.env.DB.prepare('UPDATE sessions SET scope = ?1 WHERE token_hash = ?2')
-        .bind('full', session!.tokenHash)
+      // Promote recovery -> full by rotating the token: the short-lived
+      // restricted session is deleted and a fresh 30-day full session is
+      // issued (the cookie is re-emitted with the new token).
+      await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?1')
+        .bind(session!.tokenHash)
         .run();
+      await createSession(c, session!.userId, 'full', 'login');
       promoted = true;
     }
     return c.json({ verified: true, bootstrapped: false, promoted });
@@ -348,7 +368,15 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
 
     const handle = body.response.userHandle;
     if (handle) {
-      const decoded = isoBase64URL.fromBuffer(isoBase64URL.toBuffer(handle));
+      let decoded: string;
+      try {
+        decoded = isoBase64URL.fromBuffer(isoBase64URL.toBuffer(handle));
+      } catch {
+        // Malformed userHandle: treat as an authentication failure, never 500.
+        throw new HTTPException(401, {
+          message: errorMessage(c, 'auth.credentialBelongsToAnotherAccount'),
+        });
+      }
       if (decoded !== trimPadding(cred.user_id)) {
         throw new HTTPException(401, {
           message: errorMessage(c, 'auth.credentialBelongsToAnotherAccount'),
@@ -443,6 +471,7 @@ export const authRoutes = new Hono<{ Bindings: CloudflareBindings }>()
   // ---------- Logout ----------
   .post('/logout', async (c) => {
     await destroySession(c);
-    clearPreauthCookie(c);
+    clearPreauthCookie(c, 'register');
+    clearPreauthCookie(c, 'login');
     return c.json({ ok: true });
   });

@@ -18,8 +18,17 @@ export interface SessionInfo {
 }
 
 const SESSION_COOKIE = 'sf_session';
-const PREAUTH_COOKIE = 'sf_preauth';
+// One pre-auth cookie per flow: a stale register challenge must not be able to
+// consume a login challenge (or vice versa).
+export type PreauthFlow = 'register' | 'login';
+const PREAUTH_COOKIES: Record<PreauthFlow, string> = {
+  register: 'sf_preauth_register',
+  login: 'sf_preauth_login',
+};
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+// Recovery/enroll sessions only exist to register a new passkey: keep them
+// short-lived until they are promoted to a full session.
+const RECOVERY_SESSION_MS = 60 * 60 * 1000;
 const PREAUTH_MAX_AGE = 300;
 
 type AppContext = Context<{ Bindings: CloudflareBindings }>;
@@ -101,6 +110,7 @@ export async function createSession(
   const token = randomToken(32);
   const tokenHash = await sha256Hex(token);
   const now = nowIso();
+  const lifetimeMs = scope === 'recovery' ? RECOVERY_SESSION_MS : SESSION_MS;
   const deviceLabel = parseUserAgent(c.req.header('User-Agent'));
   const cf = (c.req.raw as { cf?: { country?: string; city?: string } }).cf;
   await c.env.DB.prepare(
@@ -119,7 +129,7 @@ export async function createSession(
       cf?.city ?? null,
       authMethod,
       now,
-      isoAfterMs(SESSION_MS),
+      isoAfterMs(lifetimeMs),
       now,
     )
     .run();
@@ -127,7 +137,7 @@ export async function createSession(
   setCookie(c, SESSION_COOKIE, token, {
     ...baseCookie,
     prefix: 'host',
-    maxAge: Math.floor(SESSION_MS / 1000),
+    maxAge: Math.floor(lifetimeMs / 1000),
   });
 }
 
@@ -146,18 +156,29 @@ export function clearSessionCookie(c: AppContext): void {
   setCookie(c, SESSION_COOKIE, '', { ...baseCookie, prefix: 'host', maxAge: 0 });
 }
 
-export function setPreauthCookie(c: AppContext, value: string): void {
-  setCookie(c, PREAUTH_COOKIE, value, {
+export function setPreauthCookie(
+  c: AppContext,
+  flow: PreauthFlow,
+  value: string,
+): void {
+  setCookie(c, PREAUTH_COOKIES[flow], value, {
     ...baseCookie,
     prefix: 'host',
     maxAge: PREAUTH_MAX_AGE,
   });
 }
 
-export function getPreauthToken(c: AppContext): string | undefined {
-  return getCookie(c, PREAUTH_COOKIE, 'host');
+export function getPreauthToken(
+  c: AppContext,
+  flow: PreauthFlow,
+): string | undefined {
+  return getCookie(c, PREAUTH_COOKIES[flow], 'host');
 }
 
-export function clearPreauthCookie(c: AppContext): void {
-  setCookie(c, PREAUTH_COOKIE, '', { ...baseCookie, prefix: 'host', maxAge: 0 });
+export function clearPreauthCookie(c: AppContext, flow: PreauthFlow): void {
+  setCookie(c, PREAUTH_COOKIES[flow], '', {
+    ...baseCookie,
+    prefix: 'host',
+    maxAge: 0,
+  });
 }
