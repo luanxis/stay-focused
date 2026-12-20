@@ -25,12 +25,25 @@ Run the same checks CI runs:
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 npm run smoke            # needs `npm run dev:worker` running
 ```
 
 For UI changes, also check the layout on desktop and on a narrow mobile
 viewport (~390px, including the bottom navigation bar).
+
+## Troubleshooting
+
+- **Ports:** the dev setup uses `:5173` (Vite) and `:8787` (Wrangler/Miniflare).
+  Stop the old process if `npm run dev` cannot bind them.
+- **Use `localhost`, not `127.0.0.1`:** `EXPECTED_ORIGINS` lists
+  `http://localhost:...`, so opening the app via `127.0.0.1` makes API calls
+  fail the Origin allowlist.
+- **Smoke tests cannot connect:** `npm run smoke` needs the worker already
+  running (`npm run dev:worker` or `npm run preview`); it does not start one.
+- **Reset the local database:** stop the worker, delete `.wrangler/state`, then
+  run `npm run db:migrate:local` again.
 
 ## Conventions
 
