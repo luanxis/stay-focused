@@ -51,7 +51,18 @@ const createSchema = z
     message: 'topic or sourceSessionId is required',
   });
 
-const completeSchema = z.object({ grade: reviewGradeSchema });
+const completeSchema = z.object({
+  grade: reviewGradeSchema,
+  // Optional optimistic-concurrency token: clients that echo the review's
+  // current repetitions make retries idempotent instead of applying twice.
+  repetitions: z.number().int().min(0).max(1_000_000).optional(),
+});
+
+/** D1 surfaces SQLite constraint violations as errors with a UNIQUE message. */
+function isUniqueConstraintError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /UNIQUE constraint failed/i.test(message);
+}
 
 function toClient(row: ReviewRow) {
   return {
@@ -167,12 +178,22 @@ export const reviewRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         row.created_at,
         row.updated_at,
       )
-      .run();
+      .run()
+      // The pre-check above races with concurrent requests; the partial unique
+      // index on source_session_id is the real guard, so map it to 409.
+      .catch((error: unknown) => {
+        if (isUniqueConstraintError(error)) {
+          throw new HTTPException(409, {
+            message: errorMessage(c, 'reviews.alreadyScheduled'),
+          });
+        }
+        throw error;
+      });
     return c.json({ review: toClient(row) }, 201);
   })
   .post('/:id/complete', jsonValidator(completeSchema), async (c) => {
     const session = await requireFullSession(c);
-    const { grade } = c.req.valid('json');
+    const { grade, repetitions: expectedFromClient } = c.req.valid('json');
     const row = await c.env.DB.prepare(
       `SELECT id, user_id, subject_id, subject_label, topic, due_at, interval_days,
               repetitions, source_session_id, created_at, updated_at
@@ -186,16 +207,20 @@ export const reviewRoutes = new Hono<{ Bindings: CloudflareBindings }>()
       });
     }
     const intervalDays = nextIntervalDays(grade, row.interval_days, row.repetitions);
+    // "again" resets the streak so the next good/hard/easy uses the fixed steps.
+    const repetitions = grade === 'again' ? 0 : row.repetitions + 1;
     const updated: ReviewRow = {
       ...row,
       due_at: new Date(Date.now() + intervalDays * DAY_MS).toISOString(),
       interval_days: intervalDays,
-      repetitions: row.repetitions + 1,
+      repetitions,
       updated_at: nowIso(),
     };
-    await c.env.DB.prepare(
+    // Guarded by repetitions: a concurrent/retried completion matches no row
+    // and gets 409 instead of silently advancing the schedule twice.
+    const result = await c.env.DB.prepare(
       `UPDATE reviews SET due_at = ?1, interval_days = ?2, repetitions = ?3, updated_at = ?4
-       WHERE id = ?5 AND user_id = ?6`,
+       WHERE id = ?5 AND user_id = ?6 AND repetitions = ?7`,
     )
       .bind(
         updated.due_at,
@@ -204,8 +229,14 @@ export const reviewRoutes = new Hono<{ Bindings: CloudflareBindings }>()
         updated.updated_at,
         updated.id,
         session.userId,
+        expectedFromClient ?? row.repetitions,
       )
       .run();
+    if (!result.meta.changes) {
+      throw new HTTPException(409, {
+        message: errorMessage(c, 'reviews.notFound'),
+      });
+    }
     return c.json({ review: toClient(updated) });
   })
   .delete('/:id', async (c) => {

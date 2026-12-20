@@ -29,12 +29,17 @@ export const enrollmentRoutes = new Hono<{ Bindings: CloudflareBindings }>()
     const { code, hash } = await generateDeviceEnrollmentCode();
     const now = nowIso();
     const expiresAt = isoAfterMs(ENROLLMENT_TTL_MS);
-    await c.env.DB.prepare(
-      `INSERT INTO device_enrollments (id, user_id, code_hash, created_at, expires_at)
-       VALUES (?1, ?2, ?3, ?4, ?5)`,
-    )
-      .bind(crypto.randomUUID(), session.userId, hash, now, expiresAt)
-      .run();
+    // At most one valid pairing code per user: retire previous unused codes in
+    // the same batch as the insert.
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        'UPDATE device_enrollments SET used_at = ?1 WHERE user_id = ?2 AND used_at IS NULL',
+      ).bind(now, session.userId),
+      c.env.DB.prepare(
+        `INSERT INTO device_enrollments (id, user_id, code_hash, created_at, expires_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)`,
+      ).bind(crypto.randomUUID(), session.userId, hash, now, expiresAt),
+    ]);
     return c.json({ code, expiresAt });
   })
   // Redeem: atomically consumes the code and opens the restricted
