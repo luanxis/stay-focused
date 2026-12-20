@@ -205,6 +205,99 @@ export function saveActiveTimerSyncMeta(meta: ActiveTimerSyncMeta): void {
   }
 }
 
+const ME_CACHE_KEY = 'sf.meCache.v1';
+
+export interface MeCache {
+  scope: 'full' | 'recovery';
+  displayName: string;
+}
+
+/** Last known identity, so an offline cold start can keep working locally. */
+export function loadMeCache(): MeCache | null {
+  const parsed = readJson<Partial<MeCache> | null>(ME_CACHE_KEY, null);
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    (parsed.scope !== 'full' && parsed.scope !== 'recovery') ||
+    typeof parsed.displayName !== 'string'
+  ) {
+    return null;
+  }
+  return { scope: parsed.scope, displayName: parsed.displayName };
+}
+
+export function saveMeCache(cache: MeCache): void {
+  try {
+    localStorage.setItem(ME_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // No persistence available: local mode just won't survive a reload.
+  }
+}
+
+export function clearMeCache(): void {
+  try {
+    localStorage.removeItem(ME_CACHE_KEY);
+  } catch {
+    // No persistence available: nothing to clear.
+  }
+}
+
+const SETUP_DRAFT_KEY = 'sf.setupDraft.v1';
+const SETUP_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+export interface SetupDraft {
+  presetMinutes: number;
+  customMinutes: string;
+  subjectId: string | null;
+  intention: string;
+  savedAt: number;
+}
+
+/** Restores the setup form, discarding drafts older than 24h. */
+export function loadSetupDraft(): SetupDraft | null {
+  const parsed = readJson<Partial<SetupDraft> | null>(SETUP_DRAFT_KEY, null);
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    typeof parsed.savedAt !== 'number' ||
+    typeof parsed.presetMinutes !== 'number' ||
+    typeof parsed.customMinutes !== 'string' ||
+    typeof parsed.intention !== 'string'
+  ) {
+    return null;
+  }
+  if (Date.now() - parsed.savedAt > SETUP_DRAFT_TTL_MS) {
+    clearSetupDraft();
+    return null;
+  }
+  return {
+    presetMinutes: parsed.presetMinutes,
+    customMinutes: parsed.customMinutes,
+    subjectId: typeof parsed.subjectId === 'string' ? parsed.subjectId : null,
+    intention: parsed.intention,
+    savedAt: parsed.savedAt,
+  };
+}
+
+export function saveSetupDraft(draft: Omit<SetupDraft, 'savedAt'>): void {
+  try {
+    localStorage.setItem(
+      SETUP_DRAFT_KEY,
+      JSON.stringify({ ...draft, savedAt: Date.now() }),
+    );
+  } catch {
+    // No persistence available: the draft only lives in this tab.
+  }
+}
+
+export function clearSetupDraft(): void {
+  try {
+    localStorage.removeItem(SETUP_DRAFT_KEY);
+  } catch {
+    // No persistence available: nothing to clear.
+  }
+}
+
 const LAST_SYNC_KEY = 'sf.lastSyncAt.v1';
 
 export function loadLastSyncAt(): number | null {
