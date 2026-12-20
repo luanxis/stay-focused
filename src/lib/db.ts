@@ -153,6 +153,7 @@ export interface ActiveTimerRow {
   state_json: string | null;
   origin_device_id: string | null;
   updated_at: string;
+  updated_at_epoch: number | null;
   expires_at: string;
 }
 
@@ -161,6 +162,10 @@ export async function cleanupExpired(db: D1Database, now: string): Promise<void>
     db.prepare('DELETE FROM challenges WHERE expires_at <= ?1').bind(now),
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now),
     db.prepare('DELETE FROM active_timers WHERE expires_at <= ?1').bind(now),
+    db
+      .prepare('DELETE FROM device_enrollments WHERE expires_at <= ?1 OR used_at IS NOT NULL')
+      .bind(now),
+    db.prepare('DELETE FROM recovery_codes WHERE used_at IS NOT NULL'),
   ]);
 }
 
