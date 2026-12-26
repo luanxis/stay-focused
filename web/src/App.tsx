@@ -6,6 +6,7 @@ import {
   startRegistration,
 } from '@simplewebauthn/browser';
 import {
+  BookOpen,
   Check,
   ChevronDown,
   CalendarCheck,
@@ -299,6 +300,38 @@ function LanguageToggle({
           onClick={() => onChange(option.value)}
         >
           {option.icon ? <AppIcon icon={option.icon} size={16} /> : option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Landing header language switch: explicit PT/EN only (the app toggle also offers system). */
+function LandingLanguageToggle({
+  current,
+  onChange,
+  labels,
+}: {
+  current: 'pt-BR' | 'en';
+  onChange: (preference: LocalePreference) => void;
+  labels: { group: string; pt: string; en: string };
+}) {
+  const options = [
+    { value: 'pt-BR' as const, label: 'PT', full: labels.pt },
+    { value: 'en' as const, label: 'EN', full: labels.en },
+  ];
+  return (
+    <div className="theme-toggle landing-locale-toggle" role="group" aria-label={labels.group}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          title={option.full}
+          aria-label={option.full}
+          aria-pressed={current === option.value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
         </button>
       ))}
     </div>
@@ -1275,6 +1308,18 @@ export default function App() {
     </section>
   );
 
+  // Landing CTAs scroll to the sign-in card and move focus there.
+  function focusLoginTarget(): void {
+    window.setTimeout(() => {
+      const input = document.getElementById('saved-passkey');
+      if (input) {
+        input.focus({ preventScroll: true });
+      } else {
+        document.getElementById('login')?.focus({ preventScroll: true });
+      }
+    }, 50);
+  }
+
   if (me.status === 'loading') {
     return (
       <main className="app">
@@ -1284,30 +1329,202 @@ export default function App() {
   }
 
   if (me.status === 'anonymous') {
+    const landingFeatures = [
+      { icon: Timer, title: t.landingFeatureTimerTitle, body: t.landingFeatureTimerBody },
+      { icon: Fingerprint, title: t.landingFeaturePasskeyTitle, body: t.landingFeaturePasskeyBody },
+      { icon: MonitorSmartphone, title: t.landingFeatureSyncTitle, body: t.landingFeatureSyncBody },
+      { icon: BookOpen, title: t.landingFeatureSubjectsTitle, body: t.landingFeatureSubjectsBody },
+      { icon: Flame, title: t.landingFeatureConsistencyTitle, body: t.landingFeatureConsistencyBody },
+      { icon: WifiOff, title: t.landingFeatureOfflineTitle, body: t.landingFeatureOfflineBody },
+    ];
+    const landingSteps = [
+      { title: t.landingStep1Title, body: t.landingStep1Body },
+      { title: t.landingStep2Title, body: t.landingStep2Body },
+      { title: t.landingStep3Title, body: t.landingStep3Body },
+    ];
     return (
-      <main className="app auth-screen">
-        <header className="brand row-between auth-header">
-          <div className="brand-main">
-            <h1 className="brand-title">Stay Focused</h1>
-            <p className="brand-subtitle">{t.brandTagline}</p>
-          </div>
-          <div className="row header-controls">
+      <main className="app auth-screen landing-page">
+        <a className="skip-link" href="#login" onClick={focusLoginTarget}>
+          {t.landingSkipToLogin}
+        </a>
+        <header className="landing-header">
+          <a className="landing-brand" href="#top" aria-label="Stay Focused">
+            <span className="landing-brand-icon" aria-hidden="true">
+              <img src="/icon.svg" alt="" width={32} height={32} />
+            </span>
+            <span>Stay Focused</span>
+          </a>
+          <div className="landing-menu-scroll">
+            <nav className="landing-nav" aria-label={t.tabsLabel}>
+              <a href="#recursos">{t.landingNavResources}</a>
+              <a href="#como-funciona">{t.landingNavHow}</a>
+              <a href="#seguranca">{t.landingNavSecurity}</a>
+              <a href="#faq">{t.landingNavFaq}</a>
+            </nav>
             <ThemeToggle
               value={themePref}
               onChange={changeTheme}
               labels={{ light: t.themeLight, dark: t.themeDark, system: t.themeSystem }}
             />
-            <LanguageToggle
-              value={localePref}
+            <a
+              className="landing-github"
+              href="https://github.com/luanxis/stay-focused"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
+          </div>
+          <div className="landing-header-actions">
+            <LandingLanguageToggle
+              current={locale}
               onChange={changeLocale}
-              labels={{
-                'pt-BR': t.languagePortuguese,
-                en: t.languageEnglish,
-                system: t.languageSystem,
-              }}
+              labels={{ group: t.languageTitle, pt: t.languagePortuguese, en: t.languageEnglish }}
             />
           </div>
         </header>
+
+        <section className="landing-hero" id="top" aria-labelledby="landing-hero-title">
+          <div className="landing-hero-copy">
+            <div className="landing-badges">
+              <p className="landing-badge">{t.landingPersonalBadge}</p>
+              <p className="landing-badge">{t.landingBadge}</p>
+            </div>
+            <h1 id="landing-hero-title">{t.landingHeroTitle}</h1>
+            <p className="landing-hero-body">{t.landingHeroBody}</p>
+            <div className="landing-hero-actions">
+              <a
+                className="landing-button landing-button--primary"
+                href="#login"
+                onClick={focusLoginTarget}
+              >
+                <AppIcon icon={Fingerprint} size={18} />
+                {t.landingHeroPrimary}
+              </a>
+              <a className="landing-button landing-button--ghost" href="#como-funciona">
+                {t.landingHeroSecondary}
+              </a>
+            </div>
+            <p className="landing-hero-note">
+              <AppIcon icon={WifiOff} size={16} /> {t.landingHeroNote}
+            </p>
+          </div>
+          <div className="landing-visual" aria-hidden="true">
+            <div className="landing-device">
+              <p className="landing-device-label">{t.landingVisualFocus}</p>
+              <p className="landing-device-time">25:00</p>
+              <div className="landing-device-bar">
+                <span />
+              </div>
+              <div className="landing-device-chips">
+                <span>
+                  <AppIcon icon={Check} size={14} /> {t.landingVisualSynced}
+                </span>
+                <span>
+                  <AppIcon icon={WifiOff} size={14} /> {t.landingVisualOffline}
+                </span>
+              </div>
+            </div>
+            <div className="landing-heat">
+              {Array.from({ length: 14 }, (_, index) => (
+                <span key={index} style={{ opacity: 0.12 + ((index * 37) % 5) * 0.18 }} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-section" id="recursos" aria-labelledby="landing-features-title">
+          <h2 id="landing-features-title">{t.landingFeaturesTitle}</h2>
+          <p className="landing-section-body">{t.landingFeaturesBody}</p>
+          <div className="landing-grid">
+            {landingFeatures.map((feature) => (
+              <article className="landing-card" key={feature.title}>
+                <span className="landing-card-icon">
+                  <AppIcon icon={feature.icon} size={20} />
+                </span>
+                <h3>{feature.title}</h3>
+                <p>{feature.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="landing-section" id="como-funciona" aria-labelledby="landing-how-title">
+          <h2 id="landing-how-title">{t.landingHowTitle}</h2>
+          <ol className="landing-steps">
+            {landingSteps.map((step, index) => (
+              <li className="landing-card" key={step.title}>
+                <span className="landing-step-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="landing-section" id="seguranca" aria-labelledby="landing-security-title">
+          <div className="landing-security">
+            <div>
+              <h2 id="landing-security-title">{t.landingSecurityTitle}</h2>
+              <p>{t.landingSecurityBody}</p>
+            </div>
+            <ul className="landing-security-list">
+              <li>
+                <AppIcon icon={Check} size={16} /> {t.landingSecurityItem1}
+              </li>
+              <li>
+                <AppIcon icon={Check} size={16} /> {t.landingSecurityItem2}
+              </li>
+              <li>
+                <AppIcon icon={Check} size={16} /> {t.landingSecurityItem3}
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="landing-section" id="open-source" aria-labelledby="landing-stack-title">
+          <div className="landing-stack">
+            <h2 id="landing-stack-title">{t.landingStackTitle}</h2>
+            <p>{t.landingStackBody}</p>
+            <p className="landing-stack-chips" aria-hidden="true">
+              <span>Hono</span>
+              <span>Cloudflare Workers Free</span>
+              <span>D1</span>
+              <span>React</span>
+              <span>Passkeys</span>
+              <span>MIT</span>
+            </p>
+          </div>
+        </section>
+
+        <section className="landing-section" id="faq" aria-labelledby="landing-faq-title">
+          <h2 id="landing-faq-title">{t.landingFaqTitle}</h2>
+          <div className="landing-faq">
+            <details name="landing-faq">
+              <summary>
+                {t.landingFaqPasskeyQ}
+                <AppIcon icon={ChevronDown} size={16} className="summary-chevron" />
+              </summary>
+              <p>{t.landingFaqPasskeyA}</p>
+            </details>
+            <details name="landing-faq">
+              <summary>
+                {t.landingFaqOfflineQ}
+                <AppIcon icon={ChevronDown} size={16} className="summary-chevron" />
+              </summary>
+              <p>{t.landingFaqOfflineA}</p>
+            </details>
+            <details name="landing-faq">
+              <summary>
+                {t.landingFaqBrowserQ}
+                <AppIcon icon={ChevronDown} size={16} className="summary-chevron" />
+              </summary>
+              <p>{t.landingFaqBrowserA}</p>
+            </details>
+          </div>
+        </section>
 
         {recoveryCodesPanel}
         {authError && (
@@ -1317,18 +1534,19 @@ export default function App() {
         )}
 
         {!supportsWebAuthn ? (
-          <section className="card">
+          <section className="card" id="login" tabIndex={-1}>
             <h2>{t.unsupportedTitle}</h2>
             <p>{t.unsupportedBody}</p>
           </section>
         ) : (
           <>
-            <section className="card">
+            <section className="card" id="login" tabIndex={-1}>
               <h2>{t.loginTitle}</h2>
               <label className="field autofill-field">
                 <span className="sr-only">{t.savedPasskeySr}</span>
                 <AppIcon icon={Fingerprint} size={18} className="autofill-icon" />
                 <input
+                  id="saved-passkey"
                   className="autofill-input"
                   autoComplete="username webauthn"
                   placeholder={t.autofillPlaceholder}
@@ -1422,6 +1640,15 @@ export default function App() {
             )}
           </>
         )}
+
+        <footer className="landing-footer">
+          <p>{t.landingFooter}</p>
+          <p>
+            <a href="https://github.com/luanxis/stay-focused" target="_blank" rel="noreferrer">
+              GitHub
+            </a>
+          </p>
+        </footer>
       </main>
     );
   }

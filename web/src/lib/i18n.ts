@@ -181,6 +181,58 @@ export interface Translations {
   sessionPreferencesTitle: string;
   syncStatus: string;
   neverSynced: string;
+  landingSkipToLogin: string;
+  landingNavResources: string;
+  landingNavHow: string;
+  landingNavSecurity: string;
+  landingNavFaq: string;
+  landingOpenApp: string;
+  landingBadge: string;
+  landingPersonalBadge: string;
+  landingHeroTitle: string;
+  landingHeroBody: string;
+  landingHeroPrimary: string;
+  landingHeroSecondary: string;
+  landingHeroNote: string;
+  landingVisualFocus: string;
+  landingVisualSynced: string;
+  landingVisualOffline: string;
+  landingFeaturesTitle: string;
+  landingFeaturesBody: string;
+  landingFeatureTimerTitle: string;
+  landingFeatureTimerBody: string;
+  landingFeaturePasskeyTitle: string;
+  landingFeaturePasskeyBody: string;
+  landingFeatureSyncTitle: string;
+  landingFeatureSyncBody: string;
+  landingFeatureSubjectsTitle: string;
+  landingFeatureSubjectsBody: string;
+  landingFeatureConsistencyTitle: string;
+  landingFeatureConsistencyBody: string;
+  landingFeatureOfflineTitle: string;
+  landingFeatureOfflineBody: string;
+  landingHowTitle: string;
+  landingStep1Title: string;
+  landingStep1Body: string;
+  landingStep2Title: string;
+  landingStep2Body: string;
+  landingStep3Title: string;
+  landingStep3Body: string;
+  landingSecurityTitle: string;
+  landingSecurityBody: string;
+  landingSecurityItem1: string;
+  landingSecurityItem2: string;
+  landingSecurityItem3: string;
+  landingStackTitle: string;
+  landingStackBody: string;
+  landingFaqTitle: string;
+  landingFaqPasskeyQ: string;
+  landingFaqPasskeyA: string;
+  landingFaqOfflineQ: string;
+  landingFaqOfflineA: string;
+  landingFaqBrowserQ: string;
+  landingFaqBrowserA: string;
+  landingFooter: string;
 }
 
 const en: Translations = {
@@ -395,6 +447,74 @@ const en: Translations = {
   sessionPreferencesTitle: 'Session on this device',
   syncStatus: 'Sync',
   neverSynced: 'Never synced',
+  landingSkipToLogin: 'Skip to sign-in',
+  landingNavResources: 'Features',
+  landingNavHow: 'How it works',
+  landingNavSecurity: 'Security',
+  landingNavFaq: 'FAQ',
+  landingOpenApp: 'Open the app',
+  landingBadge: 'Open source · runs on Cloudflare Workers Free',
+  landingPersonalBadge: 'Personal project · single-user',
+  landingHeroTitle: 'Focus without password. Without email.',
+  landingHeroBody:
+    'A personal, local-first focus timer that syncs between your computer and phone with passkeys. No account passwords, no tracking, no ads.',
+  landingHeroPrimary: 'Go to sign-in',
+  landingHeroSecondary: 'See how it works',
+  landingHeroNote: 'Works offline — the timer keeps running without a connection.',
+  landingVisualFocus: 'Focus session',
+  landingVisualSynced: 'Synced on this device',
+  landingVisualOffline: 'Works offline',
+  landingFeaturesTitle: 'Why Stay Focused?',
+  landingFeaturesBody:
+    'Everything a study routine needs, kept simple and private.',
+  landingFeatureTimerTitle: 'Local-first timer',
+  landingFeatureTimerBody:
+    'Timestamp-based timer with breaks and distraction marks. It keeps running in background tabs and offline.',
+  landingFeaturePasskeyTitle: 'Passkeys, no email',
+  landingFeaturePasskeyBody:
+    'Sign in with Face ID, fingerprint, Windows Hello or a security key. Your passkey is your identity.',
+  landingFeatureSyncTitle: 'Syncs across devices',
+  landingFeatureSyncBody:
+    'Start on the computer and keep going on your phone. Finished sessions sync when you are back online.',
+  landingFeatureSubjectsTitle: 'Subjects & reviews',
+  landingFeatureSubjectsBody:
+    'Tag sessions by subject and schedule reviews with simple self-ratings that reschedule over time.',
+  landingFeatureConsistencyTitle: 'Consistency at a glance',
+  landingFeatureConsistencyBody:
+    'A monthly heatmap, streaks and a daily goal show whether today already counts.',
+  landingFeatureOfflineTitle: 'Works offline',
+  landingFeatureOfflineBody:
+    'Focus and history stay available on this device. Sync catches up when the connection returns.',
+  landingHowTitle: 'How it works',
+  landingStep1Title: 'Create your passkey',
+  landingStep1Body:
+    'Register once on this device. The first registration creates your personal account and closes public sign-up.',
+  landingStep2Title: 'Focus, here or there',
+  landingStep2Body:
+    'Pick a duration and a subject, then focus. The running timer can appear on your other device.',
+  landingStep3Title: 'Add the second device',
+  landingStep3Body:
+    'While signed in, generate a one-time pairing code and register the passkey on the phone or computer.',
+  landingSecurityTitle: 'Private and recoverable',
+  landingSecurityBody:
+    'Single-user by design. The deployed instance is for the author\'s personal use (no public sign-up); the code itself is open source under the MIT License, so anyone can run their own copy.',
+  landingSecurityItem1: 'No passwords or emails are stored; sessions keep only a hash.',
+  landingSecurityItem2: 'Backup codes are shown once and stored only as hashes.',
+  landingSecurityItem3: 'A new device is added with a short-lived, one-time pairing code.',
+  landingStackTitle: 'Open source, free stack',
+  landingStackBody:
+    'Built with Hono and React on Cloudflare Workers Free, D1 and Static Assets. No paid services are required to run it.',
+  landingFaqTitle: 'Questions',
+  landingFaqPasskeyQ: 'Do I need a password?',
+  landingFaqPasskeyA:
+    'No. Passkeys replace passwords and email here. Keep your backup codes safe: without email, they are the recovery path if you lose every device.',
+  landingFaqOfflineQ: 'Does it work offline?',
+  landingFaqOfflineA:
+    'Yes. The timer runs from timestamps on this device and finished sessions wait locally, syncing when you are back online.',
+  landingFaqBrowserQ: 'Which browsers support passkeys?',
+  landingFaqBrowserA:
+    'Chrome, Edge and Safari support platform passkeys well. On Firefox, a hardware security key is the most reliable option.',
+  landingFooter: 'Stay Focused — a personal focus timer. MIT License.',
 };
 
 const ptBR: Translations = {
@@ -610,6 +730,74 @@ const ptBR: Translations = {
   sessionPreferencesTitle: 'Sessão neste aparelho',
   syncStatus: 'Sincronização',
   neverSynced: 'Nunca sincronizou',
+  landingSkipToLogin: 'Ir direto para o login',
+  landingNavResources: 'Recursos',
+  landingNavHow: 'Como funciona',
+  landingNavSecurity: 'Segurança',
+  landingNavFaq: 'Dúvidas',
+  landingOpenApp: 'Abrir o app',
+  landingBadge: 'Open source · roda no Cloudflare Workers Free',
+  landingPersonalBadge: 'Projeto pessoal · uso individual',
+  landingHeroTitle: 'Foco sem senha. Sem e-mail.',
+  landingHeroBody:
+    'Um timer de foco pessoal, local-first, que sincroniza entre computador e celular com passkeys. Sem senhas de conta, sem rastreamento, sem anúncios.',
+  landingHeroPrimary: 'Ir para o login',
+  landingHeroSecondary: 'Ver como funciona',
+  landingHeroNote: 'Funciona offline — o timer continua sem conexão.',
+  landingVisualFocus: 'Sessão de foco',
+  landingVisualSynced: 'Sincronizado neste aparelho',
+  landingVisualOffline: 'Funciona offline',
+  landingFeaturesTitle: 'Por que o Stay Focused?',
+  landingFeaturesBody:
+    'Tudo o que uma rotina de estudos precisa, de forma simples e privada.',
+  landingFeatureTimerTitle: 'Timer local-first',
+  landingFeatureTimerBody:
+    'Timer por timestamps com pausas e marcação de distrações. Continua rodando em abas em segundo plano e offline.',
+  landingFeaturePasskeyTitle: 'Passkeys, sem e-mail',
+  landingFeaturePasskeyBody:
+    'Entre com Face ID, impressão digital, Windows Hello ou chave de segurança. Sua passkey é sua identidade.',
+  landingFeatureSyncTitle: 'Sincroniza entre aparelhos',
+  landingFeatureSyncBody:
+    'Comece no computador e continue no celular. As sessões concluídas sincronizam quando a conexão volta.',
+  landingFeatureSubjectsTitle: 'Matérias e revisões',
+  landingFeatureSubjectsBody:
+    'Marque as sessões por matéria e agende revisões com autoavaliação simples, que reagenda com o tempo.',
+  landingFeatureConsistencyTitle: 'Consistência num olhar',
+  landingFeatureConsistencyBody:
+    'Um heatmap mensal, sequências de dias e uma meta diária mostram se hoje já conta.',
+  landingFeatureOfflineTitle: 'Funciona offline',
+  landingFeatureOfflineBody:
+    'Foco e histórico ficam neste aparelho. A sincronização alcança o resto quando a conexão voltar.',
+  landingHowTitle: 'Como funciona',
+  landingStep1Title: 'Crie sua passkey',
+  landingStep1Body:
+    'Registre uma vez neste aparelho. O primeiro cadastro cria sua conta pessoal e fecha o cadastro público.',
+  landingStep2Title: 'Foque aqui ou ali',
+  landingStep2Body:
+    'Escolha duração e matéria e foque. O timer em andamento pode aparecer no seu outro aparelho.',
+  landingStep3Title: 'Adicione o segundo aparelho',
+  landingStep3Body:
+    'Logado, gere um código único de pareamento e registre a passkey no celular ou computador.',
+  landingSecurityTitle: 'Privado e recuperável',
+  landingSecurityBody:
+    'Pessoal por design. A instância publicada é para uso pessoal do autor (sem cadastro público); o código em si é open source sob a Licença MIT, então qualquer pessoa pode rodar a própria cópia.',
+  landingSecurityItem1: 'Nenhuma senha ou e-mail é armazenado; as sessões guardam só um hash.',
+  landingSecurityItem2: 'Os códigos de backup são mostrados uma vez e guardados só como hash.',
+  landingSecurityItem3: 'Um aparelho novo entra com um código único de pareamento, de curta duração.',
+  landingStackTitle: 'Open source, stack gratuita',
+  landingStackBody:
+    'Feito com Hono e React no Cloudflare Workers Free, D1 e Static Assets. Nenhum serviço pago é necessário para rodar.',
+  landingFaqTitle: 'Dúvidas',
+  landingFaqPasskeyQ: 'Preciso de senha?',
+  landingFaqPasskeyA:
+    'Não. Aqui as passkeys substituem senhas e e-mail. Guarde seus códigos de backup: sem e-mail, eles são a recuperação se perder todos os aparelhos.',
+  landingFaqOfflineQ: 'Funciona offline?',
+  landingFaqOfflineA:
+    'Sim. O timer roda por timestamps neste aparelho e as sessões concluídas aguardam localmente, sincronizando ao voltar a conexão.',
+  landingFaqBrowserQ: 'Quais navegadores aceitam passkeys?',
+  landingFaqBrowserA:
+    'Chrome, Edge e Safari aceitam bem as passkeys do próprio aparelho. No Firefox, uma chave de segurança física é a opção mais confiável.',
+  landingFooter: 'Stay Focused — um timer de foco pessoal. Licença MIT.',
 };
 
 export const translations: Record<Locale, Translations> = {
